@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.6k by Popolo App.com</title>
+    <title>虎キング v5.6.6m by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -47,6 +47,9 @@
 .setup-btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 
     
+
+
+
 /* 3点タップ解除ボタンコンテナ（左上にコンパクトに配置） */
 #unlock-container {
     position: fixed;
@@ -54,10 +57,12 @@
     left: 0;
     width: 100vw;
     height: 100vh;
-    z-index: 100000;
+    z-index: 200000; /* 黒い画面より手前に固定 */
     display: none;
-    pointer-events: none; /* コンテナ自体はタップを透過 */
+    pointer-events: none;
 }
+
+
 
 /* 控えめなサイズの解除用ボタン */
 .unlock-step-btn {
@@ -585,7 +590,7 @@
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.6k by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.6m by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -646,7 +651,7 @@
         <button class="action-btn" id="gps-retry-btn" onclick="triggerGPSRetry()" title="GPS再接続">🔄</button>
         
     </div>
-    <button class="action-btn" id="lock-btn" onclick="toggleTouchLock()" title="画面タッチロック">🔒</button>
+    
     <button id="menu-toggle-btn" class="action-btn" onclick="toggleMenu()" title="メニュー">☰</button>
     <button id="recenter-btn" class="action-btn" onclick="triggerRecenter()" title="現在地追従">🎯</button>
 </div>
@@ -4270,13 +4275,15 @@ window.updateShapeMarker = (id) => {
 
 // --- 節電（ブラックアウト）モード関連 ---
 
+// --- 節電（ブラックアウト）モード関連 ---
 let isBlackoutMode = false;
+let unlockStepSequence = [];
+const correctSequence = [1, 2, 3];
 
 window.toggleBlackoutMode = () => {
     isBlackoutMode = !isBlackoutMode;
     let blackoutOverlay = document.getElementById('blackout-overlay');
 
-    // オーバーレイが存在しない場合は生成
     if (!blackoutOverlay) {
         blackoutOverlay = document.createElement('div');
         blackoutOverlay.id = 'blackout-overlay';
@@ -4296,49 +4303,44 @@ window.toggleBlackoutMode = () => {
     }
 
     const unlockContainer = document.getElementById('unlock-container');
-    unlockStepSequence = []; // 入力順をリセット
+    unlockStepSequence = [];
 
     if (isBlackoutMode) {
         blackoutOverlay.style.display = 'block';
         if (unlockContainer) {
-            unlockContainer.style.display = 'flex';
-            unlockContainer.style.zIndex = '200000'; // 黒い背景より手前に表示
-            unlockContainer.style.gap = '100px';      // ★ ①②③ボタンの間隔を広げる（お好みで調整してください）
+            unlockContainer.style.display = 'block'; // flexではなくblockにして左上の個別座標を適用
+        }
+        if (typeof isMenuOpen !== 'undefined' && isMenuOpen && typeof toggleMenu === 'function') {
+            toggleMenu();
         }
         showToast("🔋 節電モード：左上の①②③を順にタップして解除");
     } else {
         blackoutOverlay.style.display = 'none';
-        // タッチロック中でなければ解除ボタンを隠す
-        if (!isTouchLocked && unlockContainer) {
+        if (unlockContainer) {
             unlockContainer.style.display = 'none';
         }
         showToast("💡 節電モードを解除しました");
     }
 };
 
-// 既存の inputUnlockStep を拡張して、節電モードの解除にも対応させる
 window.inputUnlockStep = (stepNum) => {
     unlockStepSequence.push(stepNum);
 
     const currentIndex = unlockStepSequence.length - 1;
     if (unlockStepSequence[currentIndex] !== correctSequence[currentIndex]) {
         showToast("❌ 順番が違います（やり直し）");
-        unlockStepSequence = []; // リセット
+        unlockStepSequence = [];
         return;
     }
 
     if (unlockStepSequence.length === correctSequence.length) {
-        if (isTouchLocked) {
-            toggleTouchLock(); // タッチロック解除
-        }
         if (isBlackoutMode) {
-            toggleBlackoutMode(); // 節電モード解除
+            toggleBlackoutMode();
         }
     } else {
         showToast(`✔ 入力中... (${unlockStepSequence.length}/3)`);
     }
 };
-
 
 </script>
 </body>
