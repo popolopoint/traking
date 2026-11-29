@@ -4263,6 +4263,59 @@ window.updateShapeMarker = (id) => {
 };
     // --- 【ここまで】 ---
     
+
+// 節電（ブラックアウト）モードの切り替え
+let isBlackoutMode = false;
+window.toggleBlackoutMode = () => {
+    isBlackoutMode = !isBlackoutMode;
+    let blackoutOverlay = document.getElementById('blackout-overlay');
+
+    // オーバーレイ要素がなければ動的に作成
+    if (!blackoutOverlay) {
+        blackoutOverlay = document.createElement('div');
+        blackoutOverlay.id = 'blackout-overlay';
+        blackoutOverlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000000;
+            z-index: 999999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+        `;
+        blackoutOverlay.innerHTML = `
+            <div style="text-align: center; padding: 20px;">
+                <div style="font-size: 24px; margin-bottom: 8px;">🔋</div>
+                <div>節電モード作動中</div>
+                <div style="font-size: 11px; margin-top: 6px; color: #444;">（画面をタップすると復帰します）</div>
+            </div>
+        `;
+        // 画面どこをタップしても復帰できるようにする
+        blackoutOverlay.onclick = () => {
+            window.toggleBlackoutMode();
+        };
+        document.body.appendChild(blackoutOverlay);
+    }
+
+    if (isBlackoutMode) {
+        blackoutOverlay.style.display = 'flex';
+        showToast("🔋 節電モードを有効にしました（画面をタップで復帰）");
+    } else {
+        blackoutOverlay.style.display = 'none';
+        showToast("💡 通常モードに戻しました");
+    }
+};
+
+
+
 </script>
 </body>
 </html>
