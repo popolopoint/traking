@@ -4287,7 +4287,7 @@ window.toggleBlackoutMode = () => {
             width: 100vw;
             height: 100vh;
             background: #000000;
-            z-index: 99999; /* ここを調整 */
+            z-index: 99999;
             display: none;
             pointer-events: auto;
             touch-action: none;
@@ -4302,7 +4302,8 @@ window.toggleBlackoutMode = () => {
         blackoutOverlay.style.display = 'block';
         if (unlockContainer) {
             unlockContainer.style.display = 'flex';
-            unlockContainer.style.zIndex = '200000'; // ★ ボタンコンテナを確実に最前面にする
+            unlockContainer.style.zIndex = '200000'; // 黒い背景より手前に表示
+            unlockContainer.style.gap = '40px';      // ★ ①②③ボタンの間隔を広げる（お好みで調整してください）
         }
         showToast("🔋 節電モード：左上の①②③を順にタップして解除");
     } else {
