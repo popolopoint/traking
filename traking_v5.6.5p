@@ -392,6 +392,36 @@
     pointer-events: auto !important; /* タップを確実に受け付ける */
 }   
     
+
+/* 節電ブラックアウト用レイヤー */
+#blackoutOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: #000000; /* 完全な黒（有機ELで画素オフ） */
+  z-index: 99999; /* どの要素よりも手前に表示 */
+  display: none;    /* 初期状態は非表示 */
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+}
+
+/* 黒画面中にうっすら表示する解除メッセージ（誤タップ防止のため長押しやダブルタップにするのも手です） */
+
+#blackoutOverlay .unlock-hint {
+  color: #444444;       /* 暗いグレー（電力消費ほぼゼロ） */
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-align: center;
+  user-select: none;
+}
+
+
+
+
     </style>
 </head>
 
@@ -575,7 +605,12 @@
         <button class="header-btn" style="background:#007AFF;" onclick="authAndToggleSettings()">設定</button>
         <button class="header-btn" style="background:#e67e22;" onclick="triggerSetup()">👤 ログイン</button>
         <button class="header-btn" style="background:#555; padding:6px 8px; font-size:11px;" onclick="toggleHeaderMinimize()">収納</button>
-    </div>
+<button id="powerSaveBtn" onclick="toggleBlackout()" style="background:#222; color:#fff; border:1px solid #555; padding:6px 12px; border-radius:4px; font-size:12px;">
+  🌙 節電(黒)
+</button>
+
+
+ </div>
 </div>
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
@@ -4262,6 +4297,57 @@ window.updateShapeMarker = (id) => {
 };
     // --- 【ここまで】 ---
     
+
+let isBlackoutMode = false;
+
+function toggleBlackout() {
+  const overlay = document.getElementById('blackoutOverlay');
+  
+  if (!isBlackoutMode) {
+    // --- 【黒画面モードをONにする】 ---
+    if (!overlay) {
+      // 起動時にオーバーレイ要素がなければ動的に作る場合
+      createBlackoutOverlay();
+    } else {
+      document.getElementById('blackoutOverlay').style.display = 'flex';
+    }
+    isBlackoutMode = true;
+
+    // ★省電力のコツ：黒画面中はLeafletなどの地図アニメーションや重い描画ループを一時停止する
+    // 例: map.dragging.disable(); など（必要に応じて地図描画のタイマーを止める）
+    console.log("節電ブラックアウトモードON：画面発光を停止し、GPS測位・送信のみ継続します");
+
+  } else {
+    // --- 【黒画面モードを解除する】 ---
+    document.getElementById('blackoutOverlay').style.display = 'none';
+    isBlackoutMode = false;
+
+    // 地図の描画・操作を復旧
+    console.log("節電ブラックアウトモード解除");
+  }
+}
+
+// 動的に黒画面レイヤーを生成する場合のヘルパー（HTMLに直接書いてもOKです）
+function createBlackoutOverlay() {
+  const div = document.createElement('div');
+  div.id = 'blackoutOverlay';
+  div.style.display = 'flex';
+  div.innerHTML = `
+    <div class="unlock-hint" ondblclick="toggleBlackout()">
+      [Wタップで復帰]
+    </div>
+  `;
+  // ダブルタップや長押しで解除できるようにする
+  div.addEventListener('click', function(e) {
+    // 誤作動を防ぐため、3回タップや長押しにしたい場合はここで調整可能
+    toggleBlackout();
+  });
+  document.body.appendChild(div);
+}
+
+
+
+
 </script>
 </body>
 </html>
