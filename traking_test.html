@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.6p by Popolo App.com</title>
+    <title>虎キング v5.6.6q by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -16,6 +16,15 @@
 
     
 <style>
+
+
+/* 節電（ブラックアウト）中は裏側のCSSアニメーション計算を停止 */
+body.blackout-active * {
+    animation: none !important;
+    transition: none !important;
+}
+
+
 
 /* 画面の小さいスマホでも1画面に収めるためのコンパクト化調整 */
 .setup-box { 
@@ -590,7 +599,7 @@
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.6p by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.6q by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -2559,7 +2568,10 @@ window.toggleReplayColorFilter = (hex) => {
 };
 
    function updateUserTrailAndMarker(identifier, lat, lng, color, heading, timestamp, partType = 'normal') {
-        if (!userTrails[identifier]) userTrails[identifier] = [];
+        
+    // 📥 【ここに追加】ブラックアウト中は他艇の軌跡・マーカー描画をスキップ
+       if (isBlackoutMode) return;
+    if (!userTrails[identifier]) userTrails[identifier] = [];
         userTrails[identifier].push({ lat: lat, lng: lng, ts: timestamp });
         
         // 【修正】保持するログも5秒（15000ms）分に制限する
@@ -3676,6 +3688,9 @@ requestWakeLock();
             }
         }
         
+if (isBlackoutMode) return;
+
+
         if (isViewerMode) {
             document.getElementById('status').style.background = "rgba(0,128,0,0.8)";
             document.getElementById('status').innerText = `${latitude.toFixed(4)}, ${longitude.toFixed(4)} (GPS測位中/観戦中)`;
@@ -4304,22 +4319,26 @@ window.toggleBlackoutMode = () => {
     unlockStepSequence = [];
 
     if (isBlackoutMode) {
+        document.body.classList.add('blackout-active'); // アニメーション停止
         blackoutOverlay.style.display = 'block';
-        if (unlockContainer) {
-            unlockContainer.style.display = 'block'; // flexではなくblockにして左上の個別座標を適用
-        }
+        if (unlockContainer) unlockContainer.style.display = 'block';
         if (typeof isMenuOpen !== 'undefined' && isMenuOpen && typeof toggleMenu === 'function') {
             toggleMenu();
         }
-        showToast("🔋 節電モード：左上の①②③を順にタップして解除");
+        showToast("🔒 誤作動ロック＆画面節電ON（GPS・記録は通常稼働）");
     } else {
+        document.body.classList.remove('blackout-active'); // アニメーション再開
         blackoutOverlay.style.display = 'none';
-        if (unlockContainer) {
-            unlockContainer.style.display = 'none';
+        if (unlockContainer) unlockContainer.style.display = 'none';
+        
+        // 解除した瞬間に最新の現在地へ地図を合わせる
+        if (currentLatestPos && isFollowing) {
+            map.panTo([currentLatestPos.lat, currentLatestPos.lng]);
         }
-        showToast("💡 節電モードを解除しました");
+        showToast("🔓 ロック・節電を解除しました");
     }
 };
+
 
 window.inputUnlockStep = (stepNum) => {
     unlockStepSequence.push(stepNum);
