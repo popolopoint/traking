@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.6n by Popolo App.com</title>
+    <title>虎キング v5.6.6p by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -64,13 +64,13 @@
 
 
 
-/* 控えめなサイズの解除用ボタン */
+/* 控えめなサイズの解除用ボタン（薄暗いダークトーンに差し替え） */
 .unlock-step-btn {
     position: absolute;
-    pointer-events: auto; /* ボタン本体のみタップ受付 */
-    background: rgba(231, 76, 60, 0.85);
-    color: white;
-    border: 1.5px solid white;
+    pointer-events: auto;
+    background: rgba(40, 40, 40, 0.45);
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     width: 32px;
     height: 32px;
     border-radius: 50%;
@@ -84,13 +84,13 @@
     padding: 0;
 }
 
-/* 左上のステータスやバッテリー表示の周辺に①②③を分散配置 */
-#unlock-btn-1 { top: 105px; left: 10px; }
-#unlock-btn-2 { top: 145px; left: 10px; }
-#unlock-btn-3 { top: 105px; left: 55px; }
+/* ご指定のランダム配置はそのまま残す */
+#unlock-btn-1 { top: 120px; left: 15px; }
+#unlock-btn-2 { bottom: 100px; right: 25px; top: auto; left: auto; }
+#unlock-btn-3 { top: 45vh; right: 20px; left: auto; }
 
 .unlock-step-btn:active {
-    background: #c0392b;
+    background: rgba(80, 80, 80, 0.7);
     transform: scale(0.9);
 }
         
@@ -590,7 +590,7 @@
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.6n by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.6p by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
