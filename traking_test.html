@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.6g by Popolo App.com</title>
+    <title>虎キング v5.6.6h by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -585,7 +585,7 @@
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.6g by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.6h by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -4269,13 +4269,14 @@ window.updateShapeMarker = (id) => {
     
 
 // --- 節電（ブラックアウト）モード関連 ---
+
 let isBlackoutMode = false;
 
 window.toggleBlackoutMode = () => {
     isBlackoutMode = !isBlackoutMode;
     let blackoutOverlay = document.getElementById('blackout-overlay');
 
-    // オーバーレイが存在しない場合は動的に生成する
+    // オーバーレイが存在しない場合は生成
     if (!blackoutOverlay) {
         blackoutOverlay = document.createElement('div');
         blackoutOverlay.id = 'blackout-overlay';
@@ -4288,30 +4289,49 @@ window.toggleBlackoutMode = () => {
             background: #000000;
             z-index: 1000000;
             display: none;
-            align-items: center;
-            justify-content: center;
-            color: #555;
-            font-size: 14px;
-            user-select: none;
-            -webkit-user-select: none;
+            pointer-events: auto;
+            touch-action: none;
         `;
-        // 画面を長押しまたは複数回タップして復帰できるようにする場合などのメッセージ（必要に応じて）
-        blackoutOverlay.innerText = "画面をタッチすると復帰します";
-        
-        // 画面をタップしたら節電モードを解除する仕組み
-        blackoutOverlay.addEventListener('click', () => {
-            window.toggleBlackoutMode();
-        });
-        
         document.body.appendChild(blackoutOverlay);
     }
 
+    const unlockContainer = document.getElementById('unlock-container');
+    unlockStepSequence = []; // 入力順をリセット
+
     if (isBlackoutMode) {
-        blackoutOverlay.style.display = 'flex';
-        showToast("🔋 節電モードを有効にしました（画面をタップで復帰）");
+        blackoutOverlay.style.display = 'block';
+        if (unlockContainer) unlockContainer.style.display = 'flex'; // ①②③ボタンを表示
+        showToast("🔋 節電モード：左上の①②③を順にタップして解除");
     } else {
         blackoutOverlay.style.display = 'none';
+        // タッチロック中でなければ解除ボタンを隠す
+        if (!isTouchLocked && unlockContainer) {
+            unlockContainer.style.display = 'none';
+        }
         showToast("💡 節電モードを解除しました");
+    }
+};
+
+// 既存の inputUnlockStep を拡張して、節電モードの解除にも対応させる
+window.inputUnlockStep = (stepNum) => {
+    unlockStepSequence.push(stepNum);
+
+    const currentIndex = unlockStepSequence.length - 1;
+    if (unlockStepSequence[currentIndex] !== correctSequence[currentIndex]) {
+        showToast("❌ 順番が違います（やり直し）");
+        unlockStepSequence = []; // リセット
+        return;
+    }
+
+    if (unlockStepSequence.length === correctSequence.length) {
+        if (isTouchLocked) {
+            toggleTouchLock(); // タッチロック解除
+        }
+        if (isBlackoutMode) {
+            toggleBlackoutMode(); // 節電モード解除
+        }
+    } else {
+        showToast(`✔ 入力中... (${unlockStepSequence.length}/3)`);
     }
 };
 
