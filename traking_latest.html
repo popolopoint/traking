@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.3j by Popolo App.com</title>
+    <title>虎キング v5.6.6q by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -16,6 +16,15 @@
 
     
 <style>
+
+
+/* 節電（ブラックアウト）中は裏側のCSSアニメーション計算を停止 */
+body.blackout-active * {
+    animation: none !important;
+    transition: none !important;
+}
+
+
 
 /* 画面の小さいスマホでも1画面に収めるためのコンパクト化調整 */
 .setup-box { 
@@ -47,42 +56,51 @@
 .setup-btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
 
     
-/* 3点タップ解除ボタンコンテナ */
+
+
+
+/* 3点タップ解除ボタンコンテナ（左上にコンパクトに配置） */
 #unlock-container {
     position: fixed;
     top: 0;
     left: 0;
     width: 100vw;
     height: 100vh;
-    z-index: 100000;
+    z-index: 200000; /* 黒い画面より手前に固定 */
     display: none;
-    pointer-events: none; /* コンテナ自体はタップを透過 */
+    pointer-events: none;
 }
 
-/* 離して配置する解除用ボタン */
+
+
+/* 控えめなサイズの解除用ボタン（薄暗いダークトーンに差し替え） */
 .unlock-step-btn {
     position: absolute;
-    pointer-events: auto; /* ボタン本体のみタップ受付 */
-    background: #e74c3c;
-    color: white;
-    border: 3px solid white;
-    width: 60px;
-    height: 60px;
+    pointer-events: auto;
+    background: rgba(40, 40, 40, 0.45);
+    color: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    width: 32px;
+    height: 32px;
     border-radius: 50%;
-    font-size: 22px;
+    font-size: 12px;
     font-weight: bold;
     cursor: pointer;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.6);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
 }
 
-/* ①左上 / ②中央 / ③右下に配置 */
-#unlock-btn-1 { top: 70px; left: 20px; }
-#unlock-btn-2 { top: 50%; left: 50%; transform: translate(-50%, -50%); }
-#unlock-btn-3 { top: 20%; left: 30%; transform: translate(-50%, -50%); }
+/* ご指定のランダム配置はそのまま残す */
+#unlock-btn-1 { top: 120px; left: 15px; }
+#unlock-btn-2 { bottom: 100px; right: 25px; top: auto; left: auto; }
+#unlock-btn-3 { top: 45vh; right: 20px; left: auto; }
 
 .unlock-step-btn:active {
-    background: #c0392b;
-    transform: scale(0.95);
+    background: rgba(80, 80, 80, 0.7);
+    transform: scale(0.9);
 }
         
 
@@ -419,7 +437,7 @@
 
 
     
-<!-- プロフィール設定・ログインモーダル -->
+
 <!-- プロフィール設定・ログインモーダル -->
 <div id="setup-overlay" style="display:none;">
     <div class="setup-box">
@@ -461,6 +479,13 @@
         <span style="font-weight:bold; color:#ff9900; font-size:18px;">🛠️ コース作成コントロールパネル</span>
         <button onclick="minimizeCourseBuilderBar()" style="background:rgba(255,255,255,0.25); border:none; color:white; border-radius:6px; padding:6px 14px; font-size:14px; cursor:pointer; font-weight:bold;">収納する</button>
     </div>
+
+<!-- 線モード時の終端（線 / 矢印）選択＆連続描画リセットバー -->
+    <div id="cb-line-options" style="display:none; gap:8px; align-items:center; justify-content:center; background:rgba(0,0,0,0.5); padding:8px; border-radius:10px; border:1px solid #ff9900; width:100%; box-sizing:border-box;">
+        <button class="cb-btn" id="cb-arrow-toggle-btn" onclick="toggleLineEndArrow()" style="background:#2980b9; border-color:#3498db; padding:8px 12px; font-size:13px; flex:1;">終端: 線のみ</button>
+        <button class="cb-btn" id="cb-finish-chain-btn" onclick="resetLineChain()" style="background:#27ae60; border-color:#2ecc71; padding:8px 12px; font-size:13px; display:none;">✔ 線の連続描画を完了</button>
+    </div>
+    
 <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:100%;">
         <button class="cb-btn cb-btn-large" id="cb-mode-ship" onclick="setCourseBuilderMode('ship')">🚤 フネ</button>
         <button class="cb-btn cb-btn-large" id="cb-mode-buoy" onclick="setCourseBuilderMode('buoy')">🚩 ブイ</button>
@@ -568,12 +593,13 @@
         <button class="header-btn" style="background:#007AFF;" onclick="authAndToggleSettings()">設定</button>
         <button class="header-btn" style="background:#e67e22;" onclick="triggerSetup()">👤 ログイン</button>
         <button class="header-btn" style="background:#555; padding:6px 8px; font-size:11px;" onclick="toggleHeaderMinimize()">収納</button>
-    </div>
+    　　<button class="action-btn" id="power-save-btn" onclick="toggleBlackoutMode()" title="節電">節電</button>
+        </div>
 </div>
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.3j by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.6q by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -634,7 +660,7 @@
         <button class="action-btn" id="gps-retry-btn" onclick="triggerGPSRetry()" title="GPS再接続">🔄</button>
         
     </div>
-    <button class="action-btn" id="lock-btn" onclick="toggleTouchLock()" title="画面タッチロック">🔒</button>
+    
     <button id="menu-toggle-btn" class="action-btn" onclick="toggleMenu()" title="メニュー">☰</button>
     <button id="recenter-btn" class="action-btn" onclick="triggerRecenter()" title="現在地追従">🎯</button>
 </div>
@@ -724,9 +750,7 @@
 
 <script>
 
-let isTouchLocked = false;
-let unlockStepSequence = []; // タップされた順番を記録する配列
-const correctSequence = [1, 2, 3]; // 正しい順番
+
 
 
 window.toggleTouchLock = () => {
@@ -961,6 +985,12 @@ let replayColorFilters = {};
     let cbMode = 'ship';
     let cbSelectedFirstObj = null;
 
+let cbLineStartPoint = null;   // 任意地点・連続線描画用の起点 { lat, lng, objKey? }
+let cbLineEndArrow = false;    // 線の終端を矢印にするか (false: 線のみ, true: 矢印)
+let cbTempStartMarker = null;  // 連続描画中の起点一時マーカー
+
+
+    
     let lastBatchDeletedObjects = null;
 
     const userMarkers = {}, objectMarkers = {}, userTrails = {}, userPolylineLines = {};
@@ -1076,78 +1106,63 @@ window.saveCurrentCourseLayout = () => {
         const courseObjects = {};
         const courseKeys = new Set();
 
+        // 1. コースに関係するオブジェクトを抽出
         Object.keys(objects).forEach(key => {
-            if (isCourseLayoutObject(key, objects[key])) {
-            
-
+            const obj = objects[key];
+            if (obj && (obj.type === 'ship' || obj.type === 'buoy' || obj.courseLayoutObject || obj.isTempLinePoint || obj.shape === 'dot')) {
                 courseObjects[key] = {
-                    ...objects[key],
+                    ...obj,
                     courseLayoutObject: true
                 };
-
-                // 設定画面に入力されている最新の名前を取得
-                const card = document.querySelector(
-                    `.point-card[data-key="${key}"]`
-                );
-                const labelInput = card
-                    ? card.querySelector('.label-input')
-                    : null;
-
-                if (labelInput) {
-                    courseObjects[key].assignedLabel = labelInput.value;
-                }
-
                 courseKeys.add(key);
             }
         });
 
-        if (courseKeys.size === 0) {
-            alert('保存できるフネ・ブイがありません');
+        if (Object.keys(courseObjects).length === 0) {
+            alert('保存できるフネ・ブイ・中継点がありません');
             return;
         }
 
+        // 2. 線データ（custom_lines）を取得して確実に紐付け・保存
         db.ref('custom_lines').once('value', lineSnap => {
             const allLines = lineSnap.val() || {};
             const courseLines = {};
 
             Object.keys(allLines).forEach(lineId => {
                 const line = allLines[lineId];
+                if (!line) return;
 
-                if (line &&
-                    courseKeys.has(line.from) &&
-                    courseKeys.has(line.to)) {
-                    courseLines[lineId] = line;
+                const fromValid = line.from && courseKeys.has(line.from);
+                const toValid = line.to && courseKeys.has(line.to);
+                const hasCoordLine = (line.fromLat !== undefined && line.toLat !== undefined);
+
+                if ((fromValid && toValid) || hasCoordLine) {
+                    courseLines[lineId] = {
+                        ...line,
+                        from: line.from || null,
+                        to: line.to || null,
+                        fromLat: line.fromLat !== undefined ? line.fromLat : null,
+                        fromLng: line.fromLng !== undefined ? line.fromLng : null,
+                        toLat: line.toLat !== undefined ? line.toLat : null,
+                        toLng: line.toLng !== undefined ? line.toLng : null
+                    };
                 }
             });
 
+            // 3. course_layoutsへ保存
             db.ref('course_layouts').push({
                 name: name.trim(),
                 objects: courseObjects,
                 lines: courseLines,
                 createdAt: Date.now()
             }, err => {
-              
                 if (err) {
-    console.error("コース保存エラー:", err);
-    alert(
-        'コースの保存に失敗しました。\n' +
-        'エラーコード：' + (err.code || '不明') + '\n' +
-        '詳細：' + (err.message || '不明')
-    );
-    return;
-}
-
-                // 旧形式のコース点にも判定用フラグを付ける
-                const updates = {};
-                courseKeys.forEach(key => {
-                    updates[key + '/courseLayoutObject'] = true;
-                });
-
-                if (Object.keys(updates).length > 0) {
-                    db.ref('objects').update(updates);
+                    console.error("コース保存エラー:", err);
+                    alert('コースの保存に失敗しました。\n詳細：' + (err.message || '不明'));
+                    return;
                 }
 
-                showToast('💾「' + name.trim() + '」を保存しました');
+                showToast('💾「' + name.trim() + '」を保存しました（線データ含む）');
             });
         });
     });
@@ -1159,46 +1174,29 @@ window.saveCurrentCourseLayout = () => {
 // ------------------------------------------
 window.startNewCourseLayout = () => {
     if (!confirm(
-        '現在のコース用フネ・ブイと、それらを結ぶ線を削除します。\n' +
+        '現在のコース用フネ・ブイ、点線・実線、および中継点をすべて削除します。\n' +
         '参加者のGPS位置とヒート記録は削除されません。\n\n' +
         '新しいコースを作成しますか？'
     )) return;
 
     db.ref('objects').once('value', objSnap => {
         const objects = objSnap.val() || {};
-        const courseKeys = new Set();
+        const updates = {};
 
         Object.keys(objects).forEach(key => {
-            if (isCourseLayoutObject(key, objects[key])) {
-                courseKeys.add(key);
+            const obj = objects[key];
+            if (obj && (
+                obj.type === 'ship' || 
+                obj.type === 'buoy' || 
+                obj.courseLayoutObject || 
+                obj.isTempLinePoint ||
+                obj.shape === 'dot'
+            )) {
+                updates['objects/' + key] = null;
             }
         });
 
-        db.ref('custom_lines').once('value', lineSnap => {
-            const lines = lineSnap.val() || {};
-            const updates = {};
-
-            // コース点に接続している線だけ削除
-            Object.keys(lines).forEach(lineId => {
-                const line = lines[lineId];
-
-                if (line &&
-                    (courseKeys.has(line.from) ||
-                     courseKeys.has(line.to))) {
-                    updates['custom_lines/' + lineId] = null;
-                }
-            });
-
-            // コース用のフネ・ブイだけ削除
-            courseKeys.forEach(key => {
-                updates['objects/' + key] = null;
-            });
-
-            if (Object.keys(updates).length === 0) {
-                showToast('新しいコースを作成できます');
-                return;
-            }
-
+        db.ref('custom_lines').remove().then(() => {
             db.ref().update(updates, err => {
                 if (err) {
                     alert('新規コースの準備に失敗しました');
@@ -1206,7 +1204,9 @@ window.startNewCourseLayout = () => {
                 }
 
                 cbSelectedFirstObj = null;
-                showToast('＋ 新しいコースを作成できます');
+                resetLineChain();
+                customLinesGroup.clearLayers();
+                showToast('＋ 新しいコースを作成しました');
             });
         });
     });
@@ -1220,10 +1220,13 @@ window.openSavedCourseLayouts = () => {
     db.ref('course_layouts').once('value', snap => {
         const layouts = snap.val() || {};
 
+        // ↓ 古い順（昇順：a - b）に書き換える
         const ids = Object.keys(layouts).sort((a, b) =>
-            (layouts[b].createdAt || 0) -
-            (layouts[a].createdAt || 0)
+            (layouts[a].createdAt || 0) -
+            (layouts[b].createdAt || 0)
         );
+        
+        // ... (以下略)
 
         if (ids.length === 0) {
             alert('保存されたコースはありません');
@@ -1325,117 +1328,82 @@ function loadCourseLayout(layout) {
     const savedObjects = layout.objects || {};
     const savedLines = layout.lines || {};
 
-    if (Object.keys(savedObjects).length === 0) {
-        alert('このコースには読み込めるポイントがありません');
-        return;
-    }
-
     if (!confirm(
-        '現在のコース用フネ・ブイと線を入れ替えて、\n' +
+        '現在のコース用フネ・ブイ・線を入れ替えて、\n' +
         '「' + (layout.name || '保存コース') + '」を読み込みますか？'
     )) return;
 
     db.ref('objects').once('value', objSnap => {
         const currentObjects = objSnap.val() || {};
-        const currentCourseKeys = new Set();
+        const updates = {};
+        const keyMap = {};
+        const boundsPoints = [];
 
+        // 1. 既存のコース関連オブジェクトや中継点をクリア
         Object.keys(currentObjects).forEach(key => {
-            if (isCourseLayoutObject(key, currentObjects[key])) {
-                currentCourseKeys.add(key);
+            const obj = currentObjects[key];
+            if (obj && (obj.type === 'ship' || obj.type === 'buoy' || obj.courseLayoutObject || obj.isTempLinePoint || obj.shape === 'dot')) {
+                updates['objects/' + key] = null;
             }
         });
 
-        db.ref('custom_lines').once('value', lineSnap => {
-            const currentLines = lineSnap.val() || {};
-            const updates = {};
-            const keyMap = {};
-            const boundsPoints = [];
+        // 2. 保存データのオブジェクトを復元し、新旧のキーの対応関係（keyMap）を作る
+        Object.keys(savedObjects).forEach(oldKey => {
+            const obj = savedObjects[oldKey];
+            if (!obj) return;
 
-            // 現在のコースに関係する線を削除
-            Object.keys(currentLines).forEach(lineId => {
-                const line = currentLines[lineId];
+            const newKey = db.ref('objects').push().key;
+            keyMap[oldKey] = newKey;
 
-                if (line &&
-                    (currentCourseKeys.has(line.from) ||
-                     currentCourseKeys.has(line.to))) {
-                    updates['custom_lines/' + lineId] = null;
-                }
-            });
+            updates['objects/' + newKey] = { ...obj };
 
-            // 現在のコース用ポイントを削除
-            currentCourseKeys.forEach(key => {
-                updates['objects/' + key] = null;
-            });
+            if (obj.lat && obj.lng) {
+                boundsPoints.push([Number(obj.lat), Number(obj.lng)]);
+            }
+        });
 
-            // 保存データのポイントを新しいキーで復元
-            Object.keys(savedObjects).forEach(oldKey => {
-                const obj = savedObjects[oldKey];
-                if (!obj) return;
+        // 3. オブジェクトのデータベース更新を実行
+        db.ref().update(updates, err => {
+            if (err) {
+                alert('オブジェクトの読み込みに失敗しました');
+                return;
+            }
 
-                const newKey = db.ref('objects').push().key;
-                keyMap[oldKey] = newKey;
+            // 4. 線データ（custom_lines）をクリアして新キーに付け替えて復元
+            db.ref('custom_lines').remove().then(() => {
+                const lineUpdates = {};
+                Object.keys(savedLines).forEach(lineId => {
+                    const line = savedLines[lineId];
+                    if (!line) return;
 
-                updates['objects/' + newKey] = {
-                    ...obj,
-                    courseLayoutObject: true
-                };
+                    const newLineKey = db.ref('custom_lines').push().key;
+                    const newClearlyLine = { ...line };
 
-                boundsPoints.push([
-                    Number(obj.lat),
-                    Number(obj.lng)
-                ]);
-            });
+                    // 結び先のキーが変わる場合は新しいキーに付け替える
+                    if (line.from && keyMap[line.from]) newClearlyLine.from = keyMap[line.from];
+                    if (line.to && keyMap[line.to]) newClearlyLine.to = keyMap[line.to];
 
-            // 保存していた線を復元
-            Object.keys(savedLines).forEach(lineId => {
-                const line = savedLines[lineId];
-                if (!line) return;
+                    lineUpdates[newLineKey] = newClearlyLine;
+                });
 
-                const fromKey = keyMap[line.from];
-                const toKey = keyMap[line.to];
+                db.ref('custom_lines').set(lineUpdates, () => {
+                    cbSelectedFirstObj = null;
+                    window.renumberCourseObjects();
+                    triggerCustomLinesRedraw(); // 線を即座に再描画
 
-                if (!fromKey || !toKey) return;
+                    setTimeout(() => {
+                        map.invalidateSize(true);
+                        if (boundsPoints.length > 0) {
+                            map.fitBounds(L.latLngBounds(boundsPoints), { padding: [30, 30] });
+                        }
+                    }, 300);
 
-                const newLineKey = db.ref('custom_lines').push().key;
-
-                updates['custom_lines/' + newLineKey] = {
-                    from: fromKey,
-                    to: toKey,
-                    type: line.type,
-                    ts: line.ts || Date.now()
-                };
-            });
-
-            db.ref().update(updates, err => {
-                if (err) {
-                    alert('コースの読み込みに失敗しました');
-                    return;
-                }
-
-                cbSelectedFirstObj = null;
-                window.renumberCourseObjects();
-
-                // 読み込んだコース全体が見えるようにする
-                // 地図のサイズを再認識してからコース全体を表示
-setTimeout(() => {
-    map.invalidateSize(true);
-
-    if (boundsPoints.length > 0) {
-        map.fitBounds(
-            L.latLngBounds(boundsPoints),
-            { padding: [30, 30] }
-        );
-    }
-}, 300);
-
-                showToast(
-                    '📂「' + (layout.name || '保存コース') +
-                    '」を読み込みました'
-                );
+                    showToast('📂「' + (layout.name || '保存コース') + '」を読み込みました');
+                });
             });
         });
     });
-};
+}
 
     
     window.promptCourseCreate = () => {
@@ -1501,33 +1469,41 @@ window.renumberCourseObjects = () => {
 };
 
     
-   window.setCourseBuilderMode = (mode) => {
+  window.setCourseBuilderMode = (mode) => {
     cbMode = mode;
+    resetLineChain(); // モード切替時に連続描画の起点をリセット
 
     if (mode === 'ship' || mode === 'buoy') {
         window.renumberCourseObjects();
     }
-        cbSelectedFirstObj = null;
-        document.querySelectorAll('.cb-btn').forEach(btn => btn.classList.remove('active'));
-        if (mode === 'ship') document.getElementById('cb-mode-ship').classList.add('active');
-        if (mode === 'buoy') document.getElementById('cb-mode-buoy').classList.add('active');
-        if (mode === 'dashed') {
-            document.getElementById('cb-mode-dashed').classList.add('active');
-            showToast("┈ 点線モード：1つ目の点を選択してください（タップで消去）");
-        }
-        if (mode === 'solid') {
-            document.getElementById('cb-mode-solid').classList.add('active');
-            showToast("━ 実線モード：1つ目の点を選択してください（タップで消去）");
-        }
-        if (mode === 'data') document.getElementById('cb-mode-data').classList.add('active');
-    };
+    document.querySelectorAll('.cb-btn').forEach(btn => btn.classList.remove('active'));
+    
+    // 点線・実線モードのときだけ終端オプションバーを表示
+    const lineOpts = document.getElementById('cb-line-options');
+    if (lineOpts) {
+        lineOpts.style.display = (mode === 'dashed' || mode === 'solid') ? 'flex' : 'none';
+    }
 
-    window.exitCourseBuilder = () => {
-        isCourseBuilderActive = false;
-        document.getElementById('course-builder-bar').style.display = 'none';
-        document.getElementById('course-builder-minimized').style.display = 'none';
-        showToast("コース作成モードを終了しました");
-    };
+    if (mode === 'ship') document.getElementById('cb-mode-ship').classList.add('active');
+    if (mode === 'buoy') document.getElementById('cb-mode-buoy').classList.add('active');
+    if (mode === 'dashed') {
+        document.getElementById('cb-mode-dashed').classList.add('active');
+        showToast("┈ 点線モード：フネ・ブイまたは地図上を連続タップして線を引けます");
+    }
+    if (mode === 'solid') {
+        document.getElementById('cb-mode-solid').classList.add('active');
+        showToast("━ 実線モード：フネ・ブイまたは地図上を連続タップして線を引けます");
+    }
+    if (mode === 'data') document.getElementById('cb-mode-data').classList.add('active');
+};
+
+window.exitCourseBuilder = () => {
+    resetLineChain();
+    isCourseBuilderActive = false;
+    document.getElementById('course-builder-bar').style.display = 'none';
+    document.getElementById('course-builder-minimized').style.display = 'none';
+    showToast("コース作成モードを終了しました");
+};
 
     window.undoLastCreatedObjectOrLine = () => {
         db.ref('custom_lines').once('value', lineSnap => {
@@ -1958,7 +1934,7 @@ window.openReplayMenu = async () => {
     try {
         const courses = await getAllCoursesFromIDB();
         // 新しい順に並び替え
-        courses.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        courses.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 
         let html = `
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding:0 5px; flex-wrap:wrap; gap:6px;">
@@ -2592,7 +2568,10 @@ window.toggleReplayColorFilter = (hex) => {
 };
 
    function updateUserTrailAndMarker(identifier, lat, lng, color, heading, timestamp, partType = 'normal') {
-        if (!userTrails[identifier]) userTrails[identifier] = [];
+        
+    // 📥 【ここに追加】ブラックアウト中は他艇の軌跡・マーカー描画をスキップ
+       if (isBlackoutMode) return;
+    if (!userTrails[identifier]) userTrails[identifier] = [];
         userTrails[identifier].push({ lat: lat, lng: lng, ts: timestamp });
         
         // 【修正】保持するログも5秒（15000ms）分に制限する
@@ -2913,6 +2892,36 @@ if (card) {
                 return;
             }
 
+// ★白くて小さい点（中継点）の描画処理
+            // ★白くて小さい点（中継点）の描画処理（ポップアップ付き）
+            if (obj.shape === 'dot' || obj.isTempLinePoint) {
+                const dotIcon = L.divIcon({
+                    className: 'line-dot-marker',
+                    html: '<div style="width: 8px; height: 8px; background: #ffffff; border: 1.5px solid #333333; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.3);"></div>',
+                    iconSize: [8, 8],
+                    iconAnchor: [4, 4]
+                });
+                const dotMarker = L.marker([obj.lat, obj.lng], { icon: dotIcon }).addTo(map);
+                
+                // タップしたときの動作
+                dotMarker.on('click', (e) => {
+                    L.DomEvent.stopPropagation(e);
+                    L.DomEvent.preventDefault(e);
+
+                    if (isCourseBuilderActive) {
+                        // コース作成モード中の場合は線結びの起点にする
+                        handleCourseBuilderClick(key, obj, '');
+                    } else {
+                        // 通常時はタップで削除ポップアップを表示する
+                        const popupHtml = `<b>中継点（白丸）</b><br><button class="btn-del" onclick="deleteObject('${key}')">削除</button>`;
+                        dotMarker.bindPopup(popupHtml).openPopup();
+                    }
+                });
+
+                objectMarkers[key] = dotMarker;
+                return;
+            }
+          
             let letter = obj.assignedLabel;
             if (letter === undefined) {
                 letter = (obj.type === 'ship') ? 'フネ' : 'ブイ';
@@ -2927,9 +2936,18 @@ if (card) {
 
             marker.on('click', (e) => {
                 if (isCourseBuilderActive) {
-                    handleCourseBuilderClick(key, obj, letter);
                     L.DomEvent.stopPropagation(e);
                     L.DomEvent.preventDefault(e);
+
+                    // 実線・点線モードのときは線結びの起点にする
+                    if (cbMode === 'dashed' || cbMode === 'solid' || cbMode === 'data') {
+                        handleCourseBuilderClick(key, obj, letter);
+                    } else {
+                        // フネ・ブイモードなどのときは、タップで削除するか選べるようにする
+                        if (confirm(`「${letter || 'ポイント'}」を削除しますか？`)) {
+                            deleteObject(key);
+                        }
+                    }
                 }
             });
 
@@ -2940,7 +2958,7 @@ if (card) {
         triggerCustomLinesRedraw();
     });
 
-    function triggerCustomLinesRedraw() {
+   function triggerCustomLinesRedraw() {
         if (isReplaying) return;
 
         db.ref('custom_lines').once('value', lineSnap => {
@@ -2952,20 +2970,46 @@ if (card) {
                 const objs = objSnap.val() || {};
                 for (let lineId in lines) {
                     const l = lines[lineId];
-                    if (objs[l.from] && objs[l.to]) {
-                        const p1 = [objs[l.from].lat, objs[l.from].lng];
-                        const p2 = [objs[l.to].lat, objs[l.to].lng];
-                        const fromLet = objs[l.from].assignedLabel !== undefined ? objs[l.from].assignedLabel : 'A';
-                        const toLet = objs[l.to].assignedLabel !== undefined ? objs[l.to].assignedLabel : 'B';
+                    let p1 = null, p2 = null, fromLet = '任意点', toLet = '任意点';
+
+                    // 起点データの取得（座標指定またはオブジェクト指定）
+                    if (l.fromLat !== undefined && l.fromLng !== undefined) {
+                        p1 = [Number(l.fromLat), Number(l.fromLng)];
+                    } else if (l.from && objs[l.from]) {
+                        p1 = [objs[l.from].lat, objs[l.from].lng];
+                        fromLet = objs[l.from].assignedLabel !== undefined ? objs[l.from].assignedLabel : 'A';
+                    }
+
+                    // 終点データの取得（座標指定またはオブジェクト指定）
+                    if (l.toLat !== undefined && l.toLng !== undefined) {
+                        p2 = [Number(l.toLat), Number(l.toLng)];
+                    } else if (l.to && objs[l.to]) {
+                        p2 = [objs[l.to].lat, objs[l.to].lng];
+                        toLet = objs[l.to].assignedLabel !== undefined ? objs[l.to].assignedLabel : 'B';
+                    }
+
+                    // どちらの点も確実に座標として存在する場合にのみ描画
+                    if (p1 && p2) {
+                        const endStr = l.endArrow ? '（矢印）' : '';
+                        const popupHtml = `<b>${l.type === 'dashed' ? '点線' : '実線'}${endStr} (${fromLet} - ${toLet})</b><br><button class="btn-del" onclick="deleteCustomLine('${lineId}')">削除</button>`;
                         
                         const poly = L.polyline([p1, p2], {
                             color: '#ffffff',
                             weight: 3,
                             dashArray: l.type === 'dashed' ? '5, 10' : null
                         });
-                        poly.bindPopup(`<b>${l.type === 'dashed' ? '点線' : '実線'} (${fromLet} - ${toLet})</b><br><button class="btn-del" onclick="deleteCustomLine('${lineId}')">削除</button>`);
+                        poly.bindPopup(popupHtml);
                         customLinesGroup.addLayer(poly);
+
+                        // 終端が矢印の場合は矢印マーカーを描画
+                        if (l.endArrow) {
+                            const deg = calcArrowRotationDeg(p1, p2);
+                            const arrowMarker = L.marker(p2, { icon: createLineArrowIcon(deg, '#ffffff') });
+                            arrowMarker.bindPopup(popupHtml);
+                            customLinesGroup.addLayer(arrowMarker);
+                        }
                     } else {
+                        // どちらかのデータが不正な場合はFirebaseから自動クリーンアップ
                         db.ref('custom_lines/' + lineId).remove();
                     }
                 }
@@ -2984,47 +3028,130 @@ if (card) {
         }
     };
 
-    function handleCourseBuilderClick(key, obj, letter) {
-        if (cbMode === 'dashed' || cbMode === 'solid') {
-            if (!cbSelectedFirstObj) {
-                cbSelectedFirstObj = key;
-                showToast(`1つ目の点 (${letter || '点'}) を選択しました。2つ目の点を選んでください。（タップで消去）`);
-            } else {
-                if (cbSelectedFirstObj === key) {
-                    showToast("同じ点は選べません。別の点を選んでください。");
-                    return;
-                }
-                const fromKey = cbSelectedFirstObj;
-                const toKey = key;
-                db.ref('custom_lines').push({
-                    from: fromKey,
-                    to: toKey,
-                    type: cbMode,
-                    ts: Date.now()
-                }, err => {
-                    if (!err) {
-                        showToast(`直線（${cbMode === 'dashed' ? '点線' : '実線'}）を結びました！`);
-                        triggerCustomLinesRedraw();
-                    } else {
-                        alert("線の結びつけに失敗しました: " + (err.message || ''));
-                    }
-                });
-                cbSelectedFirstObj = null;
-            }
-        } else if (cbMode === 'data') {
-            if (!cbSelectedFirstObj) {
-                cbSelectedFirstObj = { key: key, letter: letter || '', lng: obj.lng };
-                showToast(`データ起点 (${letter || '点'}) 設定完了。もう一方の点を選んでください。（タップで消去）`);
-            } else {
-                if (cbSelectedFirstObj.key === key) return;
-                const fromObj = cbSelectedFirstObj;
-                const toObj = { key: key, letter: letter || '', lng: obj.lng };
-                cbSelectedFirstObj = null;
-                calculateAndShowData(fromObj, toObj);
-            }
+
+// 2点間の画面上の角度を算出（矢印の向き用）
+function calcArrowRotationDeg(p1, p2) {
+    const pt1 = map.latLngToLayerPoint(L.latLng(p1[0], p1[1]));
+    const pt2 = map.latLngToLayerPoint(L.latLng(p2[0], p2[1]));
+    return Math.atan2(pt2.y - pt1.y, pt2.x - pt1.x) * 180 / Math.PI;
+}
+
+// 矢印ヘッド用のアイコン生成
+function createLineArrowIcon(deg, color = '#ffffff') {
+    return L.divIcon({
+        className: 'line-arrow-head',
+        html: `<div style="transform: rotate(${deg}deg); width: 22px; height: 22px; display:flex; align-items:center; justify-content:center; pointer-events:none;">
+            <svg width="22" height="22" viewBox="0 0 24 24">
+                <polygon points="2,4 22,12 2,20 7,12" fill="${color}" stroke="#000000" stroke-width="1.5"/>
+            </svg>
+        </div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+    });
+}
+
+// 終端（線のみ / 矢印）の切り替え
+window.toggleLineEndArrow = () => {
+    cbLineEndArrow = !cbLineEndArrow;
+    const btn = document.getElementById('cb-arrow-toggle-btn');
+    if (btn) {
+        if (cbLineEndArrow) {
+            btn.innerText = '終端: 矢印 ➤';
+            btn.style.background = '#e67e22';
+            btn.style.borderColor = '#f39c12';
+            showToast("➤ 線の終端を【矢印】にしました");
+        } else {
+            btn.innerText = '終端: 線のみ';
+            btn.style.background = '#2980b9';
+            btn.style.borderColor = '#3498db';
+            showToast("━ 線の終端を【線のみ】にしました");
         }
     }
+};
 
+// 連続描画の起点をクリアする
+window.resetLineChain = () => {
+    cbLineStartPoint = null;
+    cbSelectedFirstObj = null;
+    if (cbTempStartMarker) {
+        map.removeLayer(cbTempStartMarker);
+        cbTempStartMarker = null;
+    }
+    const finishBtn = document.getElementById('cb-finish-chain-btn');
+    if (finishBtn) finishBtn.style.display = 'none';
+};
+
+// 連続描画の起点に一時的な丸印を表示
+function showTempLineStartMarker(lat, lng) {
+    if (cbTempStartMarker) map.removeLayer(cbTempStartMarker);
+    cbTempStartMarker = L.circleMarker([lat, lng], {
+        radius: 6, color: '#ff9900', fillColor: '#ffffff', fillOpacity: 1, weight: 3
+    }).addTo(map);
+    const finishBtn = document.getElementById('cb-finish-chain-btn');
+    if (finishBtn) finishBtn.style.display = 'inline-block';
+}
+
+// ズーム変更時に矢印の向きを再計算
+map.on('zoomend', () => {
+    if (!isReplaying) triggerCustomLinesRedraw();
+});
+
+
+
+
+    
+    function handleCourseBuilderClick(key, obj, letter) {
+    if (cbMode === 'dashed' || cbMode === 'solid') {
+        if (!cbLineStartPoint) {
+            cbLineStartPoint = { lat: Number(obj.lat), lng: Number(obj.lng), objKey: key, label: letter || '点' };
+            showTempLineStartMarker(obj.lat, obj.lng);
+            showToast(`起点を設定 (${letter || '点'})。次の点（フネ・ブイ・地図上）をタップしてください`);
+        } else {
+            if (cbLineStartPoint.objKey === key) {
+                showToast("同じ点は選べません。別の場所をタップしてください");
+                return;
+            }
+            const payload = {
+                type: cbMode,
+                endArrow: cbLineEndArrow,
+                ts: Date.now()
+            };
+            if (cbLineStartPoint.objKey) {
+                payload.from = cbLineStartPoint.objKey;
+            } else {
+                payload.fromLat = cbLineStartPoint.lat;
+                payload.fromLng = cbLineStartPoint.lng;
+            }
+            payload.to = key;
+
+            db.ref('custom_lines').push(payload, err => {
+                if (!err) {
+                    showToast(`線を結びました（続けて次の点をタップ可）`);
+                    triggerCustomLinesRedraw();
+                }
+            });
+
+            // 終点をそのまま次の起点にして連続描画できるようにする
+            cbLineStartPoint = { lat: Number(obj.lat), lng: Number(obj.lng), objKey: key, label: letter || '点' };
+            showTempLineStartMarker(obj.lat, obj.lng);
+        }
+    } else if (cbMode === 'data') {
+        // ※ここは元のコードのまま変更なし
+        if (!cbSelectedFirstObj) {
+            cbSelectedFirstObj = { key: key, letter: letter || '', lng: obj.lng };
+            showToast(`データ起点 (${letter || '点'}) 設定完了。もう一方の点を選んでください。（タップで消去）`);
+        } else {
+            if (cbSelectedFirstObj.key === key) return;
+            const fromObj = cbSelectedFirstObj;
+            const toObj = { key: key, letter: letter || '', lng: obj.lng };
+            cbSelectedFirstObj = null;
+            calculateAndShowData(fromObj, toObj);
+        }
+    }
+}
+
+
+    
     function calculateAndShowData(fromObj, toObj) {
         db.ref('objects').once('value', snap => {
             const objs = snap.val() || {};
@@ -3213,9 +3340,11 @@ if (card) {
     }
         
         // 2. コース作成モード中の処理
-                // 2. コース作成モード中の処理
+            
+       // 2. コース作成モード中の処理
         if (isCourseBuilderActive) {
             if (cbMode === 'ship' || cbMode === 'buoy') {
+                // ※ここは元のフネ・ブイ設置処理のまま変更なし
                 const commentText = cbMode === 'ship' ? 'フネ' : 'マーク';
                 const initialLabel = cbMode === 'ship' ? 'フネ' : 'ブイ';
                 const randomKey = "C" + Math.floor(Math.random() * 10000);
@@ -3226,16 +3355,11 @@ if (card) {
                     color: '#ff3b30',
                     lat: lat,
                     lng: lng,
-
-                    
                     comment: commentText,
-assignedLabel: initialLabel,
-ownerId: myId,
-courseLayoutObject: true,
-ts: Date.now()
-
-
-                    
+                    assignedLabel: initialLabel,
+                    ownerId: myId,
+                    courseLayoutObject: true,
+                    ts: Date.now()
                 }, err => {
                     if (!err) {
                         window.renumberCourseObjects();
@@ -3244,7 +3368,49 @@ ts: Date.now()
                         alert("登録に失敗しました");
                     }
                 });
-            }
+       } else if (cbMode === 'dashed' || cbMode === 'solid') {
+            const tempKey = "P_" + Math.floor(Math.random() * 100000);
+            const pointData = {
+                type: 'buoy',
+                shape: 'dot', // 白い小さな点用の指定
+                color: '#ffffff',
+                lat: lat,
+                lng: lng,
+                comment: '',
+                assignedLabel: '', // 名前を一切つけない
+                isTempLinePoint: true,
+                ownerId: myId,
+                ts: Date.now()
+            };
+
+            db.ref('objects/' + tempKey).set(pointData, err => {
+                if (err) return;
+
+                if (!cbLineStartPoint) {
+                    cbLineStartPoint = { objKey: tempKey, lat: lat, lng: lng };
+                    showTempLineStartMarker(lat, lng);
+                    showToast("起点を設定しました。次の場所をタップしてください");
+                } else {
+                    const payload = {
+                        from: cbLineStartPoint.objKey,
+                        to: tempKey,
+                        type: cbMode,
+                        endArrow: cbLineEndArrow,
+                        ts: Date.now()
+                    };
+
+                    db.ref('custom_lines').push(payload, err2 => {
+                        if (!err2) {
+                            showToast("線を引きました（続けて次の場所をタップ可）");
+                            triggerCustomLinesRedraw();
+                        }
+                    });
+
+                    cbLineStartPoint = { objKey: tempKey, lat: lat, lng: lng };
+                    showTempLineStartMarker(lat, lng);
+                }
+            });
+        }
             return;
         }
 
@@ -3303,7 +3469,7 @@ ts: Date.now()
 
     
     
-   const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbysZdCnWxh4SFH3Tvj3Ha3gbLelEjzRnf0PLJwc65zB83c7MhPXKgXw1dg6pxgcgLFq6Q/exec"; // ★ご自身のGASのURLに書き換えてください
+   const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwVcSNM8jMNu9FjH3axHasvj9svLiugFQKitjl2sy1seLjJJlaPhZpYMJ2j-E1FvW96/exec"; // ★ご自身のGASのURLに書き換えてください
     const ADMIN_SECRET = "1192";
 
     window.manualSave = (lat, lng) => {
@@ -3522,6 +3688,9 @@ requestWakeLock();
             }
         }
         
+if (isBlackoutMode) return;
+
+
         if (isViewerMode) {
             document.getElementById('status').style.background = "rgba(0,128,0,0.8)";
             document.getElementById('status').innerText = `${latitude.toFixed(4)}, ${longitude.toFixed(4)} (GPS測位中/観戦中)`;
@@ -3964,14 +4133,15 @@ function getShapeIcon(text, col, nameLabel) {
                     colorOpts += `<option value="${c.hex}" ${(obj.color || '#ff3b30') === c.hex ? 'selected' : ''}>${c.name}</option>`;
                 });
 
-                const popupContent = `
-                    <div class="popup-form" style="text-align:center;">
-                        <b>◇ 記号の設定変更</b><br>
-                        <input type="text" id="edit_shape_label_${key}" value="${obj.assignedLabel || '●'}" style="width:80px; text-align:center; font-size:14px; margin:4px 0;" placeholder="記号"><br>
-                        <input type="text" id="edit_shape_name_${key}" value="${obj.shapeName || ''}" style="width:120px; text-align:center; font-size:13px; margin:4px 0;" placeholder="名称（例: スタート）"><br>
-                        <select id="edit_shape_color_${key}" style="width:100%; margin:4px 0;">${colorOpts}</select>
-                        <button class="btn-save" onclick="updateShapeMarkerFirebase('${key}')">更新</button>
-                    </div>`;
+               const popupContent = `
+    <div class="popup-form" style="text-align:center;">
+        <b>◇ 記号の設定変更</b><br>
+        <input type="text" id="edit_shape_label_${key}" value="${obj.assignedLabel || '●'}" style="width:80px; text-align:center; font-size:14px; margin:4px 0;" placeholder="記号"><br>
+        <input type="text" id="edit_shape_name_${key}" value="${obj.shapeName || ''}" style="width:120px; text-align:center; font-size:13px; margin:4px 0;" placeholder="名称（例: スタート）"><br>
+        <select id="edit_shape_color_${key}" style="width:100%; margin:4px 0;">${colorOpts}</select>
+        <button class="btn-save" onclick="updateShapeMarkerFirebase('${key}')">更新</button>
+        <button class="btn-del" onclick="deleteShapeMarkerFirebase('${key}')" style="margin-top:6px; background:#e74c3c; color:white; border:none; width:100%; padding:6px; border-radius:4px; font-weight:bold; cursor:pointer;">🗑️ 削除</button>
+    </div>`;
                 
                 L.popup()
                     .setLatLng(marker.getLatLng())
@@ -4007,6 +4177,18 @@ function getShapeIcon(text, col, nameLabel) {
         });
     };
 
+
+
+window.deleteShapeMarkerFirebase = (key) => {
+    if (confirm("この記号を削除しますか？")) {
+        db.ref('objects/' + key).remove().then(() => {
+            map.closePopup();
+            showToast("🗑️ 記号を削除しました");
+        }).catch(err => {
+            alert("削除に失敗しました: " + err.message);
+        });
+    }
+};
 
 
 function createIndependentShapeMarker(latlng, shapeType) {
@@ -4103,6 +4285,80 @@ window.updateShapeMarker = (id) => {
 };
     // --- 【ここまで】 ---
     
+
+// --- 節電（ブラックアウト）モード関連 ---
+
+// --- 節電（ブラックアウト）モード関連 ---
+let isBlackoutMode = false;
+let unlockStepSequence = [];
+const correctSequence = [1, 2, 3];
+
+window.toggleBlackoutMode = () => {
+    isBlackoutMode = !isBlackoutMode;
+    let blackoutOverlay = document.getElementById('blackout-overlay');
+
+    if (!blackoutOverlay) {
+        blackoutOverlay = document.createElement('div');
+        blackoutOverlay.id = 'blackout-overlay';
+        blackoutOverlay.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #000000;
+            z-index: 99999;
+            display: none;
+            pointer-events: auto;
+            touch-action: none;
+        `;
+        document.body.appendChild(blackoutOverlay);
+    }
+
+    const unlockContainer = document.getElementById('unlock-container');
+    unlockStepSequence = [];
+
+    if (isBlackoutMode) {
+        document.body.classList.add('blackout-active'); // アニメーション停止
+        blackoutOverlay.style.display = 'block';
+        if (unlockContainer) unlockContainer.style.display = 'block';
+        if (typeof isMenuOpen !== 'undefined' && isMenuOpen && typeof toggleMenu === 'function') {
+            toggleMenu();
+        }
+        showToast("🔒 誤作動ロック＆画面節電ON（GPS・記録は通常稼働）");
+    } else {
+        document.body.classList.remove('blackout-active'); // アニメーション再開
+        blackoutOverlay.style.display = 'none';
+        if (unlockContainer) unlockContainer.style.display = 'none';
+        
+        // 解除した瞬間に最新の現在地へ地図を合わせる
+        if (currentLatestPos && isFollowing) {
+            map.panTo([currentLatestPos.lat, currentLatestPos.lng]);
+        }
+        showToast("🔓 ロック・節電を解除しました");
+    }
+};
+
+
+window.inputUnlockStep = (stepNum) => {
+    unlockStepSequence.push(stepNum);
+
+    const currentIndex = unlockStepSequence.length - 1;
+    if (unlockStepSequence[currentIndex] !== correctSequence[currentIndex]) {
+        showToast("❌ 順番が違います（やり直し）");
+        unlockStepSequence = [];
+        return;
+    }
+
+    if (unlockStepSequence.length === correctSequence.length) {
+        if (isBlackoutMode) {
+            toggleBlackoutMode();
+        }
+    } else {
+        showToast(`✔ 入力中... (${unlockStepSequence.length}/3)`);
+    }
+};
+
 </script>
 </body>
 </html>
