@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.7b by Popolo App.com</title>
+    <title>虎キング v5.6.7c by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -605,7 +605,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.7b by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.7c by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -766,6 +766,7 @@ body.blackout-active * {
 
 
 let isTouchLocked = false;
+let isBlackoutMode = false;
 let unlockStepSequence = [];
 const correctSequence = [1, 2, 3];
 
@@ -791,7 +792,7 @@ window.toggleTouchLock = () => {
     }
 };
 
-// 3点タップのボタンが押されたときの処理
+// 3点タップのボタンが押されたときの処理（タッチロック・節電の両方に対応）
 window.inputUnlockStep = (stepNum) => {
     unlockStepSequence.push(stepNum);
 
@@ -803,7 +804,11 @@ window.inputUnlockStep = (stepNum) => {
     }
 
     if (unlockStepSequence.length === correctSequence.length) {
-        toggleTouchLock(); // ロック解除を実行
+        if (isBlackoutMode) {
+            toggleBlackoutMode(); // 節電解除を実行
+        } else if (isTouchLocked) {
+            toggleTouchLock(); // タッチロック解除を実行
+        }
     } else {
         showToast(`✔ 入力中... (${unlockStepSequence.length}/3)`);
     }
@@ -3813,17 +3818,31 @@ if (isBlackoutMode) return;
         setAddPointMode(!isAddPointMode);
     };
 
+
+
+// After
     function setAddPointMode(active) {
         isAddPointMode = active;
         const btn = document.getElementById('add-point-btn');
         if (isAddPointMode) {
-            btn.style.background = "rgba(230, 126, 34, 0.7)";
+            if (btn) btn.style.background = "rgba(230, 126, 34, 0.7)";
             showToast("🚩 マーク追加モード：ON (設置したい地図上を1回タップ)");
         } else {
-            btn.style.background = "rgba(44, 62, 80, 0.45)";
+            if (btn) btn.style.background = "rgba(44, 62, 80, 0.45)";
             showToast("🚩 マーク追加モード：OFF");
         }
     }
+
+
+
+
+
+
+
+
+
+
+
 
     window.triggerRecenter = () => {
         if (!currentLatestPos) {
@@ -4389,7 +4408,8 @@ window.toggleBlackoutMode = () => {
     if (isBlackoutMode) {
         document.body.classList.add('blackout-active'); // アニメーション停止
         blackoutOverlay.style.display = 'block';
-        if (unlockContainer) unlockContainer.style.display = 'block';
+        // After
+        if (unlockContainer) unlockContainer.style.display = 'flex';
         if (typeof isMenuOpen !== 'undefined' && isMenuOpen && typeof toggleMenu === 'function') {
             toggleMenu();
         }
