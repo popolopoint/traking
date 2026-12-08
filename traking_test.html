@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.7.1 by Popolo App.com</title>
+    <title>虎キング v5.7.1a by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -176,8 +176,8 @@ body.blackout-active * {
             user-select: none;
         }
         #replay-control-bar:active { cursor: grabbing; }
-        .replay-info-row {
-            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+.replay-info-row {
+            display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
             font-size: 11px; font-weight: bold; font-family: monospace; color: #00ffcc;
         }
         .replay-status-text { color: #ffcc00; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -595,9 +595,9 @@ body.blackout-active * {
     <div class="replay-top-row">
         <span id="replay-title-label" style="font-size:13px; font-weight:bold; color:#ff9900;">名称</span>
     </div>
-    <div class="replay-info-row">
-        <span id="replay-status-text" class="replay-status-text"></span>
-        <span id="replay-clock-text" class="replay-clock-text"></span>
+  <div class="replay-info-row">
+        <div id="replay-status-text" class="replay-status-text"></div>
+        <div id="replay-clock-text" class="replay-clock-text"></div>
     </div>
     <input type="range" id="replay-seekbar" min="0" max="100" value="0" oninput="onSeekbarInput(this.value)">
   
@@ -639,7 +639,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.7.1 by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.7.1a by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
