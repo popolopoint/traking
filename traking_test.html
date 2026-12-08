@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.6q by Popolo App.com</title>
+    <title>虎キング v5.6.7 by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -599,7 +599,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.6q by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.7 by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -735,11 +735,18 @@ body.blackout-active * {
         </select>
     </div>
 
+    <div id="shape-place-guide" style="font-size:11px; color:#ffcc00; margin-bottom:8px; line-height:1.4;">
+        図形を選んで地図上をタップすると配置されます
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:8px;">
+        <button onclick="addShapeAtMapCenter()" style="background:#27ae60; color:white; border:none; flex:1; padding:7px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;">中心に配置</button>
+    </div>
+
     <div>
         <button id="btn-delete-mode" onclick="toggleShapeDeleteMode()" style="background:#333; color:white; border:1px solid #555; width:100%; padding:8px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">削除モード: OFF</button>
     </div>
 </div>
-
 
     
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -3333,13 +3340,17 @@ map.on('zoomend', () => {
    // 1. 管理者かつ管理パネルが開いていて、削除モードでない場合の独立記号配置処理
     const panel = document.getElementById('marker-management-panel');
     if (isAdminMode && panel && panel.style.display === 'block' && !isShapeDeleteMode) {
-        if (isCourseBuilderActive) return;
-        const shapeType = document.getElementById('select-shape-type').value;
+        if (isCourseBuilderActive) {
+            showToast("⚠️ コース作成モード中は記号配置よりコース操作が優先されます");
+            return;
+        }
+        const shapeSelect = document.getElementById('select-shape-type');
+        const shapeType = shapeSelect ? shapeSelect.value : 'circle';
         saveNewShapeMarkerToFirebase(latlng, shapeType);
         return;
     }
         
-        // 2. コース作成モード中の処理
+      
             
        // 2. コース作成モード中の処理
         if (isCourseBuilderActive) {
@@ -4030,6 +4041,19 @@ window.addEventListener('load', () => {
             panel.style.display = (panel.style.display === 'none' || panel.style.display === '') ? 'block' : 'none';
         }
     };
+
+document.addEventListener('DOMContentLoaded', () => {
+    const shapeSelect = document.getElementById('select-shape-type');
+    if (shapeSelect) {
+        shapeSelect.addEventListener('change', () => {
+            if (!isShapeDeleteMode) {
+                showToast("◇ 地図をタップすると選択した図形を配置します");
+            }
+        });
+    }
+});
+
+
 
     window.toggleShapeDeleteMode = () => {
         isShapeDeleteMode = !isShapeDeleteMode;
