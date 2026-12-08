@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.7.0a by Popolo App.com</title>
+    <title>虎キング v5.7.1 by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -164,15 +164,39 @@ body.blackout-active * {
             box-shadow: 0 1px 3px rgba(0,0,0,0.3) !important;
         }
 
-      #replay-control-bar { 
+    #replay-control-bar { 
             position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%); z-index: 3500; 
-            background: rgba(30, 39, 46, 0.85); border: 1.5px solid rgba(255, 255, 255, 0.3); 
-            padding: 10px 15px; border-radius: 18px; display: none; flex-direction: column; gap: 8px; color: white; 
+            background: rgba(30, 39, 46, 0.88); border: 1.5px solid rgba(255, 255, 255, 0.3); 
+            padding: 10px 14px; border-radius: 18px; display: none; flex-direction: column; gap: 6px; color: white; 
             box-shadow: 0 4px 15px rgba(0,0,0,0.4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
             width: 300px; max-width: 90vw; box-sizing: border-box;
-            transition: all 0.3s ease;
-            pointer-events: auto !important; /* 強制的に有効化 */
+            pointer-events: auto !important;
+            touch-action: none;
+            cursor: grab;
+            user-select: none;
         }
+        #replay-control-bar:active { cursor: grabbing; }
+        .replay-info-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            font-size: 11px; font-weight: bold; font-family: monospace; color: #00ffcc;
+        }
+        .replay-status-text { color: #ffcc00; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .replay-clock-text { color: #00ffcc; white-space: nowrap; }
+        #replay-control-bar.view-compact #replay-class-filter,
+        #replay-control-bar.view-compact .replay-bottom-row {
+            display: none !important;
+        }
+        #replay-control-bar.view-minimized {
+            width: auto; max-width: 85vw; padding: 8px 14px; border-radius: 20px; gap: 0;
+        }
+        #replay-control-bar.view-minimized .replay-info-row,
+        #replay-control-bar.view-minimized #replay-seekbar,
+        #replay-control-bar.view-minimized #replay-class-filter,
+        #replay-control-bar.view-minimized .replay-bottom-row {
+            display: none !important;
+        }
+
+
         .replay-top-row { display: flex; justify-content: space-between; align-items: center; width: 100%; pointer-events: auto !important; }
         .replay-bottom-row { display: flex; align-items: center; gap: 6px; width: 100%; justify-content: center; pointer-events: auto !important; position: relative; z-index: 3502; }
         
@@ -567,13 +591,13 @@ body.blackout-active * {
     </div>
 </div>
 
-<div id="replay-control-bar"> 
+<div id="replay-control-bar" onclick="handleReplayBarTap(event)"> 
     <div class="replay-top-row">
         <span id="replay-title-label" style="font-size:13px; font-weight:bold; color:#ff9900;">名称</span>
-        <div style="display:flex; align-items:center; gap:6px;">
-            <span id="replay-time-label" style="font-size:11px; font-weight:bold; color:#ccc;">00:00.00 / 00:00.00</span>
-            <button onclick="minimizeReplayBar()" style="background:rgba(255,255,255,0.2); border:none; color:white; border-radius:4px; padding:4px 8px; font-size:11px; cursor:pointer;" title="折りたたむ">収納</button>
-        </div>
+    </div>
+    <div class="replay-info-row">
+        <span id="replay-status-text" class="replay-status-text"></span>
+        <span id="replay-clock-text" class="replay-clock-text"></span>
     </div>
     <input type="range" id="replay-seekbar" min="0" max="100" value="0" oninput="onSeekbarInput(this.value)">
   
@@ -588,6 +612,7 @@ body.blackout-active * {
         <button class="replay-ctrl-btn" ontouchend="event.preventDefault(); exitReplay();" onclick="exitReplay()" style="background:rgba(231,76,60,0.8);">終了</button>
     </div>
 </div>
+
 
 <button id="replay-minimized-btn" onclick="expandReplayBar()">📊 <span id="minimized-title">再生中</span> (表示)</button>
 
@@ -614,7 +639,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.7.0a by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.7.1 by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -2368,12 +2393,8 @@ window.toggleReplayColorFilter = (hex) => {
             const seekbar = document.getElementById('replay-seekbar');
             if (!isSeeking) seekbar.value = replayCurrentIndex;
 
-            const startTime = replayLogsAll[0].ts;
-            const curTime = currentTs - startTime;
-            const totalTime = replayLogsAll[replayLogsAll.length - 1].ts - startTime;
-            
-            const timeStr = `${formatElapsedTime(curTime)} / ${formatElapsedTime(totalTime)}`;
-            document.getElementById('replay-time-label').innerText = timeStr;
+            document.getElementById('header-replay-status').style.display = 'none';
+            document.getElementById('header-replay-time').style.display = 'none';
 
             if (replayStartTimeMs) {
                 const diffMs = replayStartTimeMs - currentTs;
@@ -2389,7 +2410,6 @@ window.toggleReplayColorFilter = (hex) => {
                     const alertBox = document.getElementById('replay-countdown-alert');
                     alertBox.innerText = secInt;
                     alertBox.style.display = 'block';
-                // 変更後
                 } else if (diffSec <= 0 && diffSec > -1.5) {
                     statusText = `🏁 RACE START!`;
                     const alertBox = document.getElementById('replay-countdown-alert');
@@ -2399,19 +2419,19 @@ window.toggleReplayColorFilter = (hex) => {
                     alertBox.style.padding = "20px 40px";
                     alertBox.style.boxShadow = "0 10px 25px rgba(255,65,108,0.5)";
                     alertBox.style.display = 'block';
-
-
-                    
                 } else {
                     const elapsedAfterStartMs = currentTs - replayStartTimeMs;
                     statusText = `⏱️ スタートから ${formatClockStyle(elapsedAfterStartMs)} 経過`;
                     document.getElementById('replay-countdown-alert').style.display = 'none';
                 }
 
-                document.getElementById('header-replay-status').innerText = statusText;
+                document.getElementById('replay-status-text').innerText = statusText;
             }
 
-            document.getElementById('header-replay-time').innerText = `🕒 日本時間: ${formatJapanDateTime(currentTs)}`;
+            document.getElementById('replay-clock-text').innerText = `🕒 ${formatJapanDateTime(currentTs)}`;
+
+
+
 
             updateReplayUserList(currentTs);
 
@@ -2509,18 +2529,14 @@ window.toggleReplayColorFilter = (hex) => {
         isSeeking = true;
         replayCurrentIndex = parseInt(val);
         
-        const u = replayLogsAll[replayCurrentIndex];
+      const u = replayLogsAll[replayCurrentIndex];
         if (u) {
             updateAllActiveUsersAtTimestamp(u.ts);
-            const startTime = replayLogsAll[0].ts;
-            const curTime = u.ts - startTime;
-            const totalTime = replayLogsAll[replayLogsAll.length - 1].ts - startTime;
-            
-            const timeStr = `${formatElapsedTime(curTime)} / ${formatElapsedTime(totalTime)}`;
-            document.getElementById('replay-time-label').innerText = timeStr;
-            document.getElementById('header-replay-time').innerText = `🕒 日本時間: ${formatJapanDateTime(u.ts)}`;
+            document.getElementById('replay-clock-text').innerText = `🕒 ${formatJapanDateTime(u.ts)}`;
             updateReplayUserList(u.ts);
         }
+
+
         setTimeout(() => { isSeeking = false; }, 200);
     };
 
@@ -4441,6 +4457,104 @@ window.toggleBlackoutMode = () => {
         showToast("🔓 ロック・節電を解除しました");
     }
 };
+
+
+let replayViewStage = 2; // 2: 全項目表示, 1: レース名+経過/残り+時刻+タイムライン, 0: 最小化
+let replayDragMoved = false;
+
+function applyReplayViewStage() {
+    const bar = document.getElementById('replay-control-bar');
+    if (!bar) return;
+    bar.classList.remove('view-compact', 'view-minimized');
+    if (replayViewStage === 1) {
+        bar.classList.add('view-compact');
+    } else if (replayViewStage === 0) {
+        bar.classList.add('view-minimized');
+    }
+}
+
+window.handleReplayBarTap = (e) => {
+    if (replayDragMoved) {
+        replayDragMoved = false;
+        return;
+    }
+    if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.class-filter-chip')) {
+        return;
+    }
+    replayViewStage = (replayViewStage + 1) % 3;
+    applyReplayViewStage();
+};
+
+(function initDraggableReplayBar() {
+    const bar = document.getElementById('replay-control-bar');
+    if (!bar) return;
+
+    let dragging = false;
+    let startX = 0, startY = 0;
+    let origLeft = 0, origTop = 0;
+
+    function onStart(clientX, clientY) {
+        const rect = bar.getBoundingClientRect();
+        bar.style.left = rect.left + 'px';
+        bar.style.top = rect.top + 'px';
+        bar.style.bottom = 'auto';
+        bar.style.transform = 'none';
+        origLeft = rect.left;
+        origTop = rect.top;
+        startX = clientX;
+        startY = clientY;
+        dragging = true;
+        replayDragMoved = false;
+    }
+
+    function onMove(clientX, clientY) {
+        if (!dragging) return;
+        const dx = clientX - startX;
+        const dy = clientY - startY;
+        if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
+            replayDragMoved = true;
+        }
+        const maxLeft = window.innerWidth - bar.offsetWidth - 6;
+        const maxTop = window.innerHeight - bar.offsetHeight - 6;
+        const nextLeft = Math.max(6, Math.min(maxLeft, origLeft + dx));
+        const nextTop = Math.max(6, Math.min(maxTop, origTop + dy));
+        bar.style.left = nextLeft + 'px';
+        bar.style.top = nextTop + 'px';
+    }
+
+    function onEnd() {
+        dragging = false;
+    }
+
+    bar.addEventListener('touchstart', (e) => {
+        if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.class-filter-chip')) return;
+        if (e.touches.length === 1) {
+            onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+    }, { passive: true });
+
+    bar.addEventListener('touchmove', (e) => {
+        if (!dragging || e.touches.length !== 1) return;
+        e.preventDefault();
+        onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    bar.addEventListener('touchend', onEnd);
+    bar.addEventListener('touchcancel', onEnd);
+
+    bar.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        if (e.target.closest('button') || e.target.closest('input') || e.target.closest('.class-filter-chip')) return;
+        onStart(e.clientX, e.clientY);
+    });
+
+    document.addEventListener('mousemove', (e) => {
+        if (dragging) onMove(e.clientX, e.clientY);
+    });
+
+    document.addEventListener('mouseup', onEnd);
+})();
+
 
 </script>
 </body>
