@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.7d by Popolo App.com</title>
+    <title>虎キング v5.6.7e by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -605,7 +605,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.7d by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.7e by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -4374,12 +4374,6 @@ window.updateShapeMarker = (id) => {
     
 
 // --- 節電（ブラックアウト）モード関連 ---
-
-// --- 節電（ブラックアウト）モード関連 ---
-let isBlackoutMode = false;
-let unlockStepSequence = [];
-const correctSequence = [1, 2, 3];
-
 window.toggleBlackoutMode = () => {
     isBlackoutMode = !isBlackoutMode;
     let blackoutOverlay = document.getElementById('blackout-overlay');
@@ -4408,7 +4402,6 @@ window.toggleBlackoutMode = () => {
     if (isBlackoutMode) {
         document.body.classList.add('blackout-active'); // アニメーション停止
         blackoutOverlay.style.display = 'block';
-        // After
         if (unlockContainer) unlockContainer.style.display = 'flex';
         if (typeof isMenuOpen !== 'undefined' && isMenuOpen && typeof toggleMenu === 'function') {
             toggleMenu();
@@ -4424,26 +4417,6 @@ window.toggleBlackoutMode = () => {
             map.panTo([currentLatestPos.lat, currentLatestPos.lng]);
         }
         showToast("🔓 ロック・節電を解除しました");
-    }
-};
-
-
-window.inputUnlockStep = (stepNum) => {
-    unlockStepSequence.push(stepNum);
-
-    const currentIndex = unlockStepSequence.length - 1;
-    if (unlockStepSequence[currentIndex] !== correctSequence[currentIndex]) {
-        showToast("❌ 順番が違います（やり直し）");
-        unlockStepSequence = [];
-        return;
-    }
-
-    if (unlockStepSequence.length === correctSequence.length) {
-        if (isBlackoutMode) {
-            toggleBlackoutMode();
-        }
-    } else {
-        showToast(`✔ 入力中... (${unlockStepSequence.length}/3)`);
     }
 };
 
