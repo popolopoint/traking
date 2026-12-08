@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.9a by Popolo App.com</title>
+    <title>虎キング v5.7.0a by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -233,6 +233,11 @@ body.blackout-active * {
             opacity: 1;
             transform: translateY(0) scale(1);
             pointer-events: auto;
+        }
+        #login-btn {
+            background: rgba(230, 126, 34, 0.55);
+            font-size: 11px;
+            font-weight: bold;
         }
         
         .popup-form { color: #333; min-width: 140px; font-size: 12px; }
@@ -587,7 +592,7 @@ body.blackout-active * {
 <button id="replay-minimized-btn" onclick="expandReplayBar()">📊 <span id="minimized-title">再生中</span> (表示)</button>
 
     
-<div id="header">
+<div id="header" class="minimized">
     <div style="display:flex; align-items:center;">
     </div>
     
@@ -595,23 +600,21 @@ body.blackout-active * {
     <div id="header-replay-time" style="font-size:10px; color:#00ffcc; font-weight:bold; font-family:monospace; display:none;"></div>
 
     <div style="display:flex; align-items:center; gap:6px;">
-
-          <button class="header-btn" id="header-admin-mode-btn" style="background:#555;" onclick="toggleAdminMode()">🛡️ 管理OFF</button>
+        <button class="header-btn" id="header-admin-mode-btn" style="background:#555;" onclick="toggleAdminMode()">🛡️ 管理OFF</button>
         <button class="header-btn" style="background:#27ae60;" onclick="promptCourseCreate()">コース作成</button>
-<button class="header-btn" id="btn-marker-panel-toggle" style="background:#8e44ad; display:none;" onclick="toggleMarkerManagementPanel()">◇</button>
-        
-      
+        <button class="header-btn" id="btn-marker-panel-toggle" style="background:#8e44ad; display:none;" onclick="toggleMarkerManagementPanel()">◇</button>
         <button class="header-btn" style="background:#f1c40f; color:#000;" onclick="openCoordListModal()">座標</button>
         <button class="header-btn" style="background:#007AFF;" onclick="authAndToggleSettings()">設定</button>
-        <button class="header-btn" style="background:#e67e22;" onclick="triggerSetup()">👤 ログイン</button>
+        <button class="header-btn" id="header-record-btn" style="background:#c0392b;" onclick="startRaceRecording()">録画</button>
+        <button class="header-btn" id="header-user-del-btn" style="background:#7f8c8d;" onclick="openAdminUsersModal()">参加者削除</button>
         <button class="header-btn" style="background:#555; padding:6px 8px; font-size:11px;" onclick="toggleHeaderMinimize()">収納</button>
-    　　<button class="action-btn" id="power-save-btn" onclick="toggleBlackoutMode()" title="節電">節電</button>
-        </div>
+        <button class="action-btn" id="power-save-btn" onclick="toggleBlackoutMode()" title="節電">節電</button>
+    </div>
 </div>
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.9a by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.7.0a by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -657,23 +660,14 @@ body.blackout-active * {
     
 <div id="button-container">
     <div id="menu-grid">
-    
-        
-        
-        <button class="action-btn" id="manual-btn" onclick="openManualModal()" title="使い方・ヘルプ">❓</button>
-        <button class="action-btn" id="replay-btn" onclick="openReplayMenu()" title="航跡リプレイ再生">▶️</button>
-        
-        <button class="action-btn" id="record-start-btn" onclick="startRaceRecording()" title="レース記録スタート">🔴</button>
-        <button class="action-btn" id="admin-user-del-btn" onclick="openAdminUsersModal()" title="参加者管理・削除">🛡️</button>
-
-        
+        <button class="action-btn" id="replay-btn" onclick="openReplayMenu()" title="再生">▶️</button>
+        <button class="action-btn" id="reload-btn" onclick="location.reload()" title="再読み込み">🔄</button>
+        <button class="action-btn" id="manual-btn" onclick="openManualModal()" title="ヘルプ">❓</button>
         <button class="action-btn" id="hosei-btn" onclick="triggerHoseiMode()" title="位置補正">🔧</button>
-
-        <button class="action-btn" id="gps-retry-btn" onclick="triggerGPSRetry()" title="GPS再接続">🔄</button>
-        
     </div>
-    
+
     <button id="menu-toggle-btn" class="action-btn" onclick="toggleMenu()" title="メニュー">☰</button>
+    <button id="login-btn" class="action-btn" onclick="triggerSetup()" title="ログイン">ログイン</button>
     <button id="recenter-btn" class="action-btn" onclick="triggerRecenter()" title="現在地追従">🎯</button>
 </div>
 
@@ -1097,9 +1091,11 @@ let cbTempStartMarker = null;  // 連続描画中の起点一時マーカー
     };
 
     function openManualModal() {
-        toggleMenu();
+        if (isMenuOpen) toggleMenu();
         document.getElementById('manual-modal').style.display = 'flex';
     }
+
+
     function closeManualModal() {
         document.getElementById('manual-modal').style.display = 'none';
     }
@@ -1950,7 +1946,8 @@ window.stopRaceRecording = async () => {
 // リプレイメニュー・一覧表示・読み込み・再生
 // ==========================================
 window.openReplayMenu = async () => {
-    toggleMenu();
+    if (isMenuOpen) toggleMenu();
+
     const listDiv = document.getElementById('saved-courses-list');
     listDiv.innerHTML = "読み込み中...";
     document.getElementById('saved-courses-modal').style.display = 'flex';
@@ -4094,8 +4091,11 @@ db.ref('users').on('value', snap => {
 
 
 window.addEventListener('load', () => {
+    document.getElementById('user-list').style.top = '10px';
+    document.getElementById('pointSettingsPanel').style.top = '10px';
     document.getElementById('user-list-title').innerText = `参加者 (${units[speedUnitMode]})`;
     updateAdminModeUI();
+
     setTimeout(() => { map.invalidateSize(); }, 300);
     setTimeout(checkIncomingCourse, 1000);
     
