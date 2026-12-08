@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.7e by Popolo App.com</title>
+    <title>虎キング v5.6.7g by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -73,30 +73,36 @@ body.blackout-active * {
 
 
 
-/* 控えめなサイズの解除用ボタン（薄暗いダークトーンに差し替え） */
+
+/* 赤い丸＋太めの枠線の解除用ボタン */
 .unlock-step-btn {
     position: absolute;
     pointer-events: auto;
-    background: rgba(40, 40, 40, 0.45);
-    color: rgba(255, 255, 255, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    width: 32px;
-    height: 32px;
+    background: rgba(231, 76, 60, 0.85);
+    color: #ffffff;
+    border: 4px solid #ff1e00;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: bold;
     cursor: pointer;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0;
 }
 
+
+
 /* ご指定のランダム配置はそのまま残す */
-#unlock-btn-1 { top: 120px; left: 15px; }
-#unlock-btn-2 { bottom: 100px; right: 25px; top: auto; left: auto; }
-#unlock-btn-3 { top: 45vh; right: 20px; left: auto; }
+
+/* ① 左から1/4付近、② 下から1/5かつ右から1/4付近、③ 右から1/4付近 */
+#unlock-btn-1 { top: 120px; left: 25vw; right: auto; bottom: auto; }
+#unlock-btn-2 { bottom: 20vh; right: 25vw; top: auto; left: auto; }
+#unlock-btn-3 { top: 45vh; right: 25vw; left: auto; bottom: auto; }
+
 
 .unlock-step-btn:active {
     background: rgba(80, 80, 80, 0.7);
@@ -605,7 +611,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.7e by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.7g by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
