@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.7j by Popolo App.com</title>
+    <title>虎キング v5.6.7k by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -611,7 +611,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.7j by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.7k by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -4195,11 +4195,14 @@ function getShapeIcon(text, col, nameLabel) {
                 iconAnchor: [12, 12]
             });
         }
-     return L.divIcon({
+const isDiamond = (text === '◆' || text === '◇');
+        const symSize = isDiamond ? 10 : 20;
+        const symLineHeight = isDiamond ? 10 : 16;
+        return L.divIcon({
             className: 'custom-shape-marker',
-            html: `<div style="display:flex; align-items:center; gap:3px; width:max-content;"><div style="font-size:10px; font-weight:bold; color:${col}; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; line-height:10px;">${text}</div>${nameHtml}</div>`,
-            iconSize: [8, 8],
-            iconAnchor: [4, 4]
+            html: `<div style="display:flex; align-items:center; gap:4px; width:max-content;"><div style="font-size:${symSize}px; font-weight:bold; color:${col}; text-shadow: -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff, 1px 1px 0 #fff; line-height:${symLineHeight}px;">${text}</div>${nameHtml}</div>`,
+            iconSize: isDiamond ? [10, 10] : [16, 16],
+            iconAnchor: isDiamond ? [5, 5] : [8, 8]
         });
     }
 
