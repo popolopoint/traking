@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.6.7 by Popolo App.com</title>
+    <title>虎キング v5.6.7a by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -451,6 +451,12 @@ body.blackout-active * {
             <button type="button" id="style-btn-buoy" onclick="selectStyleMode('buoy')" style="flex:1; padding:16px 4px; font-size:14px; font-weight:bold; border-radius:6px; border:1px solid #ff9900; background:rgba(0,0,0,0.5); color:#fff; cursor:pointer;">🚩 ブイ</button>
         </div>
 
+      <div style="font-size:0.9rem; color:#ff9900; font-weight:bold; margin-bottom:6px; text-align:left;">自分の表示:</div>
+        <div style="display:flex; gap:6px; margin-bottom:12px;">
+            <button type="button" id="self-vis-btn-show" onclick="selectSelfVisibility(false)" style="flex:1; padding:10px 4px; font-size:13px; font-weight:bold; border-radius:6px; border:1px solid #ff9900; background:#ff9900; color:#000; cursor:pointer;">👀 表示する</button>
+            <button type="button" id="self-vis-btn-hide" onclick="selectSelfVisibility(true)" style="flex:1; padding:10px 4px; font-size:13px; font-weight:bold; border-radius:6px; border:1px solid #ff9900; background:rgba(0,0,0,0.5); color:#fff; cursor:pointer;">🙈 一時非表示</button>
+        </div>
+
         <div style="font-size:0.9rem; color:#ff9900; font-weight:bold; margin-bottom:6px; text-align:left;">マーカーカラー:</div>
         <div class="color-grid" id="color-grid"></div>
 
@@ -599,7 +605,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.6.7 by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.6.7a by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -899,7 +905,8 @@ document.addEventListener('touchstart', () => {
     let myName = localStorage.getItem('tora_king_name');
     let myColor = localStorage.getItem('tora_king_color');
     let isViewerMode = localStorage.getItem('tora_king_viewer') === 'true';
-    let myParticipantType = localStorage.getItem('tora_king_part_type') || 'normal';
+  let myParticipantType = localStorage.getItem('tora_king_part_type') || 'normal';
+    let isSelfHidden = localStorage.getItem('tora_king_self_hidden') === 'true'; // デフォルトは false（表示）
     let isObjectDeletedLocally = (myParticipantType === 'normal');
 
     let isAdminMode = localStorage.getItem('tora_king_admin') === 'true';
@@ -3550,9 +3557,32 @@ map.on('zoomend', () => {
         });
     };
 
-    function openSetup() {
+window.selectSelfVisibility = (hidden) => {
+        isSelfHidden = !!hidden;
+        localStorage.setItem('tora_king_self_hidden', isSelfHidden ? 'true' : 'false');
+        const showBtn = document.getElementById('self-vis-btn-show');
+        const hideBtn = document.getElementById('self-vis-btn-hide');
+        if (showBtn && hideBtn) {
+            if (!isSelfHidden) {
+                showBtn.style.background = '#ff9900';
+                showBtn.style.color = '#000';
+                hideBtn.style.background = 'rgba(0,0,0,0.5)';
+                hideBtn.style.color = '#fff';
+            } else {
+                hideBtn.style.background = '#ff9900';
+                hideBtn.style.color = '#000';
+                showBtn.style.background = 'rgba(0,0,0,0.5)';
+                showBtn.style.color = '#fff';
+            }
+        }
+    };
+
+
+
+    ffunction openSetup() {
         document.getElementById('setup-name').value = (myName && !isViewerMode && myName !== "👀 観戦者") ? myName : "";
         selectStyleMode(myParticipantType || 'normal');
+        selectSelfVisibility(isSelfHidden);
         document.getElementById('setup-overlay').style.display = 'flex';
     }
 
@@ -3671,11 +3701,11 @@ requestWakeLock();
 
 
             
-            // 変更①：フネ・ブイでなければ users/ に書き込む
-            if (myParticipantType !== 'ship' && myParticipantType !== 'buoy') {
+          // 変更①：一時非表示中またはフネ・ブイなら users/ から外す
+            if (!isSelfHidden && myParticipantType !== 'ship' && myParticipantType !== 'buoy') {
                 db.ref('users/' + myId).set(userData);
             } else {
-                db.ref('users/' + myId).remove(); // フネ・ブイなら選手一覧から削除
+                db.ref('users/' + myId).remove();
             }
             
             if ((myParticipantType === 'ship' || myParticipantType === 'buoy') && !isObjectDeletedLocally) {
@@ -3709,18 +3739,25 @@ if (isBlackoutMode) return;
         }
 
         const latlng = [latitude, longitude];
-        const iconObj = createUserIcon(myParticipantType, myColor || '#7f8c8d', heading);
-        const tooltipName = myName || (myParticipantType === 'ship' ? 'フネ' : 'ブイ');
-
-        if (!myMarker) {
-            myMarker = L.marker(latlng, { icon: iconObj }).addTo(map);
-            myMarker.bindTooltip(tooltipName, { permanent: true, direction: 'top', className: 'user-label' });
-            map.setView(latlng, 16);
-        } else {
-            myMarker.setLatLng(latlng).setIcon(iconObj);
-        }
-        
         if (isFollowing) map.panTo(latlng);
+
+        if (isSelfHidden) {
+            if (myMarker) {
+                map.removeLayer(myMarker);
+                myMarker = null;
+            }
+        } else {
+            const iconObj = createUserIcon(myParticipantType, myColor || '#7f8c8d', heading);
+            const tooltipName = myName || (myParticipantType === 'ship' ? 'フネ' : 'ブイ');
+
+            if (!myMarker) {
+                myMarker = L.marker(latlng, { icon: iconObj }).addTo(map);
+                myMarker.bindTooltip(tooltipName, { permanent: true, direction: 'top', className: 'user-label' });
+                map.setView(latlng, 16);
+            } else {
+                myMarker.setLatLng(latlng).setIcon(iconObj);
+            }
+        }
         
         let statusText = `${latitude.toFixed(4)}, ${longitude.toFixed(4)} (GPS良好)`;
         if (isRecordingActive) {
@@ -3877,9 +3914,14 @@ if (isBlackoutMode) return;
         const activeIdentifiers = {};
         let activeUsersObj = {};
 
-        for (let id in users) {
+
+
+　　　　　for (let id in users) {
+            if (id === myId && isSelfHidden) continue;
             const u = users[id];
             if (!u || (!u.name && u.partType === 'normal') || (now - (u.ts || 0) > 600000)) {
+
+
                 if(userMarkers[id]) { map.removeLayer(userMarkers[id]); delete userMarkers[id]; }
                 continue;
             }
