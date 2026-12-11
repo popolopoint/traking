@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.7.1d by Popolo App.com</title>
+    <title>虎キング v5.7.2a by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -16,7 +16,22 @@
 
     
 <style>
+/* 節電・ログインボタン サイズ切替用 */
+#login-btn.btn-enlarged,
+#button-container #power-save-btn.btn-enlarged {
+    width: 135px !important;
+    height: 135px !important;
+    font-size: 24px !important;
+    border-width: 2.5px !important;
+}
 
+#login-btn.btn-shrunk,
+#button-container #power-save-btn.btn-shrunk {
+    width: 45px !important;
+    height: 45px !important;
+    font-size: 11px !important;
+    border-width: 1.5px !important;
+}
 
 /* 節電（ブラックアウト）中は裏側のCSSアニメーション計算を停止 */
 body.blackout-active * {
@@ -639,7 +654,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.7.1d by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.7.2a by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -4536,7 +4551,93 @@ window.handleReplayBarTap = (e) => {
     document.addEventListener('mouseup', onEnd);
 })();
 
+(function initResizableActionButtons() {
+    const targets = [
+        document.getElementById('login-btn'),
+        document.querySelector('#button-container #power-save-btn')
+    ].filter(Boolean);
 
+    const LONG_PRESS_MS = 500;
+    const DOUBLE_TAP_MS = 300;
+
+    targets.forEach((btn) => {
+        // 初期状態は3倍サイズ（135px）
+        btn.classList.add('btn-enlarged');
+
+        let pressTimer = null;
+        let isLongPressTriggered = false;
+        let suppressNextClick = false;
+        let lastTapTime = 0;
+
+        function toggleButtonSize() {
+            const isCurrentlyEnlarged = btn.classList.contains('btn-enlarged');
+            if (isCurrentlyEnlarged) {
+                btn.classList.remove('btn-enlarged');
+                btn.classList.add('btn-shrunk');
+                showToast("🔽 ボタンを通常サイズに縮小しました（長押し・ダブルタップで拡大）");
+            } else {
+                btn.classList.remove('btn-shrunk');
+                btn.classList.add('btn-enlarged');
+                showToast("🔼 ボタンを3倍サイズに拡大しました（長押し・ダブルタップで縮小）");
+            }
+        }
+
+        function startPress() {
+            isLongPressTriggered = false;
+            clearTimeout(pressTimer);
+            pressTimer = setTimeout(() => {
+                isLongPressTriggered = true;
+                suppressNextClick = true;
+                lastTapTime = 0;
+                toggleButtonSize();
+            }, LONG_PRESS_MS);
+        }
+
+        function endPress(e) {
+            clearTimeout(pressTimer);
+            if (isLongPressTriggered) {
+                isLongPressTriggered = false;
+                return;
+            }
+
+            const now = Date.now();
+            if (now - lastTapTime > 0 && now - lastTapTime <= DOUBLE_TAP_MS) {
+                // ダブルタップ成立
+                lastTapTime = 0;
+                suppressNextClick = true;
+                if (e && e.cancelable) e.preventDefault();
+                toggleButtonSize();
+            } else {
+                lastTapTime = now;
+            }
+        }
+
+        function cancelPress() {
+            clearTimeout(pressTimer);
+            isLongPressTriggered = false;
+        }
+
+        btn.addEventListener('touchstart', startPress, { passive: true });
+        btn.addEventListener('touchend', endPress, { passive: false });
+        btn.addEventListener('touchcancel', cancelPress, { passive: true });
+
+        btn.addEventListener('mousedown', (e) => {
+            if (e.button === 0) startPress();
+        });
+        btn.addEventListener('mouseup', (e) => {
+            if (e.button === 0) endPress(e);
+        });
+        btn.addEventListener('mouseleave', cancelPress);
+
+        btn.addEventListener('click', (e) => {
+            if (suppressNextClick) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                suppressNextClick = false;
+            }
+        }, true);
+    });
+})();
 </script>
 </body>
 </html>
