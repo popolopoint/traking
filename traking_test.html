@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.7.2c by Popolo App.com</title>
+    <title>虎キング v5.7.2d by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -667,7 +667,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.7.2c by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.7.2d by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -4619,6 +4619,42 @@ window.handleReplayBarTap = (e) => {
             }, LONG_PRESS_MS);
         }
 
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let isMoved = false;
+        let singleTapTimer = null;
+
+        const onTapAction = btn.id === 'login-btn'
+            ? () => { if (typeof triggerSetup === 'function') triggerSetup(); }
+            : () => { if (typeof toggleBlackoutMode === 'function') toggleBlackoutMode(); };
+
+        function startPress(e) {
+            isLongPressTriggered = false;
+            isMoved = false;
+            if (e && e.touches && e.touches[0]) {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }
+            clearTimeout(pressTimer);
+            pressTimer = setTimeout(() => {
+                isLongPressTriggered = true;
+                suppressNextClick = true;
+                lastTapTime = 0;
+                clearTimeout(singleTapTimer);
+                toggleSizeOnGesture();
+            }, LONG_PRESS_MS);
+        }
+
+        function movePress(e) {
+            if (!e || !e.touches || !e.touches[0]) return;
+            const dx = Math.abs(e.touches[0].clientX - touchStartX);
+            const dy = Math.abs(e.touches[0].clientY - touchStartY);
+            if (dx > 12 || dy > 12) {
+                isMoved = true;
+                clearTimeout(pressTimer);
+            }
+        }
+
         function endPress(e) {
             clearTimeout(pressTimer);
             if (isLongPressTriggered) {
@@ -4626,29 +4662,44 @@ window.handleReplayBarTap = (e) => {
                 if (e && e.cancelable) e.preventDefault();
                 return;
             }
+            if (isMoved) {
+                isMoved = false;
+                return;
+            }
 
             const now = Date.now();
             if (now - lastTapTime > 0 && now - lastTapTime <= DOUBLE_TAP_MS) {
-                // ダブルタップ成立
+                // ダブルタップ成立：1回目タップの予約をキャンセルしてサイズ切替
+                clearTimeout(singleTapTimer);
                 lastTapTime = 0;
                 suppressNextClick = true;
                 if (e && e.cancelable) e.preventDefault();
                 toggleSizeOnGesture();
             } else {
+                // 1回目タップ：300ms待って2回目タップが来なければ本来の機能を実行
                 lastTapTime = now;
+                suppressNextClick = true;
+                clearTimeout(singleTapTimer);
+                singleTapTimer = setTimeout(() => {
+                    lastTapTime = 0;
+                    onTapAction();
+                }, DOUBLE_TAP_MS);
             }
         }
+
         function cancelPress() {
             clearTimeout(pressTimer);
             isLongPressTriggered = false;
+            isMoved = false;
         }
 
         btn.addEventListener('touchstart', startPress, { passive: true });
+        btn.addEventListener('touchmove', movePress, { passive: true });
         btn.addEventListener('touchend', endPress, { passive: false });
         btn.addEventListener('touchcancel', cancelPress, { passive: true });
 
         btn.addEventListener('mousedown', (e) => {
-            if (e.button === 0) startPress();
+            if (e.button === 0) startPress(e);
         });
         btn.addEventListener('mouseup', (e) => {
             if (e.button === 0) endPress(e);
