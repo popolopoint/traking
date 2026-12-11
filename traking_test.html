@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
-    <title>虎キング v5.7.2d by Popolo App.com</title>
+    <title>虎キング v5.7.2e by Popolo App.com</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
    
     
@@ -667,7 +667,7 @@ body.blackout-active * {
 
 <button id="header-expand-btn" onclick="toggleHeaderMinimize()">▼ メニュー表示</button>
 
-<div id="map-watermark">虎キング v5.7.2d by Popolo App.com</div>
+<div id="map-watermark">虎キング v5.7.2e by Popolo App.com</div>
 
 <div id="user-list">
     <div class="list-title" id="user-list-title" onclick="toggleSpeedUnit()" title="タップして単位切替">参加者 (km/h)</div>
@@ -4608,25 +4608,20 @@ window.handleReplayBarTap = (e) => {
 
 
 
-        function startPress() {
-            isLongPressTriggered = false;
-            clearTimeout(pressTimer);
-            pressTimer = setTimeout(() => {
-                isLongPressTriggered = true;
-                suppressNextClick = true;
-                lastTapTime = 0;
-                toggleSizeOnGesture();
-            }, LONG_PRESS_MS);
-        }
-
         let touchStartX = 0;
         let touchStartY = 0;
         let isMoved = false;
         let singleTapTimer = null;
+        let lastGestureTime = 0;
 
         const onTapAction = btn.id === 'login-btn'
             ? () => { if (typeof triggerSetup === 'function') triggerSetup(); }
             : () => { if (typeof toggleBlackoutMode === 'function') toggleBlackoutMode(); };
+
+        function triggerShrinkGesture() {
+            lastGestureTime = Date.now();
+            toggleSizeOnGesture();
+        }
 
         function startPress(e) {
             isLongPressTriggered = false;
@@ -4641,7 +4636,7 @@ window.handleReplayBarTap = (e) => {
                 suppressNextClick = true;
                 lastTapTime = 0;
                 clearTimeout(singleTapTimer);
-                toggleSizeOnGesture();
+                triggerShrinkGesture();
             }, LONG_PRESS_MS);
         }
 
@@ -4664,19 +4659,24 @@ window.handleReplayBarTap = (e) => {
             }
             if (isMoved) {
                 isMoved = false;
+                clearTimeout(singleTapTimer);
                 return;
             }
 
             const now = Date.now();
+            // 長押し・ダブルタップ直後の残留タップを無視
+            if (now - lastGestureTime < 250) {
+                if (e && e.cancelable) e.preventDefault();
+                return;
+            }
+
             if (now - lastTapTime > 0 && now - lastTapTime <= DOUBLE_TAP_MS) {
-                // ダブルタップ成立：1回目タップの予約をキャンセルしてサイズ切替
                 clearTimeout(singleTapTimer);
                 lastTapTime = 0;
                 suppressNextClick = true;
                 if (e && e.cancelable) e.preventDefault();
-                toggleSizeOnGesture();
+                triggerShrinkGesture();
             } else {
-                // 1回目タップ：300ms待って2回目タップが来なければ本来の機能を実行
                 lastTapTime = now;
                 suppressNextClick = true;
                 clearTimeout(singleTapTimer);
